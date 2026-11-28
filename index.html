@@ -51,7 +51,13 @@
 
 @keyframes glow{50%{box-shadow:0 0 0 2px var(--good),0 0 22px color-mix(in srgb,var(--good) 95%,transparent)}}
 @keyframes shake{0%,88%,100%{transform:none}90%{transform:translateX(-2px) rotate(-1deg)}93%{transform:translateX(2px) rotate(1deg)}96%{transform:translateX(-1px)}}
-@media (prefers-reduced-motion:reduce){.kc.fx-he,.kc.fx-kc{animation:none}}
+/* 伏吟：紫色回音波紋，一圈圈向外散（成柱伏吟兩圈、深色；干支伏吟一圈、淡） */
+.kc.fy-full::after,.kc.fy-part::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2.5px solid var(--chuan);pointer-events:none;animation:echo 2.2s ease-out infinite}
+.kc.fy-full{background-image:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--chuan) 30%,transparent),transparent 70%)}
+.kc.fy-full::before{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2.5px solid var(--chuan);pointer-events:none;animation:echo 2.2s ease-out 1.1s infinite}
+.kc.fy-part::after{border-width:1.5px;opacity:.7;animation-duration:3s}
+@keyframes echo{0%{transform:scale(1);opacity:.95}100%{transform:scale(.84);opacity:0}}
+@media (prefers-reduced-motion:reduce){.kc.fx-he,.kc.fx-kc,.kc.fy-full::after,.kc.fy-full::before,.kc.fy-part::after{animation:none}}
 .pil.jin{border-style:dashed}.pil .g.sm{font-size:18px}
 .theme{display:flex;gap:4px}.theme button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:3px 7px;cursor:pointer;font-size:14px}
 .theme button[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
@@ -475,11 +481,13 @@ function calCard() {
     if (rated.length) mark = `<span class="kr">${rated.map(e => `<span title="${CAT_LABEL[e.cat] || e.cat}"><i>${CAT_ICON[e.cat] || ''}</i><b class="c${lvl(e.score)}">${e.score}</b></span>`).join('')}</span>`;
     const lab = i.jq ? `<b class="kj${JIE.includes(i.jq) ? ' jie' : ''}">${i.jq}</b>` : i.lday === 1 ? `<b>${i.lm}</b>` : i.ld;
     const rl = P ? B.relations(i.gz, '', P) : [], fx = rl.some(x => /剋沖/.test(x.f)) ? ' fx-kc' : rl.some(x => /天地合/.test(x.f)) ? ' fx-he' : '';
+    // 伏吟特效：成柱伏吟用重嘅回音波紋，淨係干或者支伏吟用輕嘅
+    const fyFull = rl.some(x => /^伏吟.柱$/.test(x.f)), fyPart = !fyFull && rl.some(x => /伏吟/.test(x.f)), fyc = fyFull ? ' fy-full' : fyPart ? ' fy-part' : '';
     const mkc = dayMark(i.gz);
     const dsc = S.pred ? dayScore(i) : null, th = S.hl === 'stat' ? 0.35 : 0, hl = dsc == null ? '' : dsc > th ? ' hlg' : dsc < -th ? ' hlb' : '';
-    const sts = starsOf(i.gz), icl = ev.filter(x => x.big).map(x => ({ ic: (BIG[x.cat] || [])[2] || '📌', t: x.cat })).concat(sts.map(x => ({ ic: x.ic, t: x.t }))).concat(fx === ' fx-kc' ? [{ ic: '⚡', t: '天剋地沖' }] : fx === ' fx-he' ? [{ ic: '✨', t: '天合地合' }] : []);
+    const sts = starsOf(i.gz), icl = ev.filter(x => x.big).map(x => ({ ic: (BIG[x.cat] || [])[2] || '📌', t: x.cat })).concat(sts.map(x => ({ ic: x.ic, t: x.t }))).concat(fx === ' fx-kc' ? [{ ic: '⚡', t: '天剋地沖' }] : fx === ' fx-he' ? [{ ic: '✨', t: '天合地合' }] : []).concat(fyFull ? [{ ic: '🔁', t: '伏吟（成柱）' }] : fyPart ? [{ ic: '🔂', t: '干或支伏吟' }] : []);
     const ics = icl.length ? `<span class="ics" title="${icl.map(x => x.t).join('、')}">${icl.map(x => x.ic).join('')}</span>` : '';
-    cells.push(`<button type="button" class="kc e${B.gw(i.gz[0])}${fx}${hl}${mkc}${sts.map(x => ' s' + x.k).join('')}${KUIGANG.includes(i.gz) ? ' ckg' : /[辰戌]/.test(i.gz[1]) ? ' ccx' : ''}${d === t ? ' tdy' : ''}" aria-pressed="${d === S.sel}" data-day="${d}"><span class="kd">${i.day === 1 ? i.month + '月' : ''}${i.day}</span>${mark}<span class="kg">${dm ? (() => { const a = B.shishen(dm, i.gz[0]), b = B.zss(dm, i.gz[1]); return `<span class="kgc" title="${i.gz[0]} ${a}"><span class="w${B.gw(i.gz[0])}">${i.gz[0]}</span><small>${SS1[a]}</small></span><span class="kgc" title="${i.gz[1]} ${b}（本氣）"><span class="w${B.zw(i.gz[1])}">${i.gz[1]}</span><small>${SS1[b]}</small></span>`; })() : gzHtml(i.gz)}</span><span class="kl">${lab}</span>${cxTag(i.gz)}${pillTags(i.gz)}${ics}</button>`);
+    cells.push(`<button type="button" class="kc e${B.gw(i.gz[0])}${fx}${fyc}${hl}${mkc}${sts.map(x => ' s' + x.k).join('')}${KUIGANG.includes(i.gz) ? ' ckg' : /[辰戌]/.test(i.gz[1]) ? ' ccx' : ''}${d === t ? ' tdy' : ''}" aria-pressed="${d === S.sel}" data-day="${d}"><span class="kd">${i.day === 1 ? i.month + '月' : ''}${i.day}</span>${mark}<span class="kg">${dm ? (() => { const a = B.shishen(dm, i.gz[0]), b = B.zss(dm, i.gz[1]); return `<span class="kgc" title="${i.gz[0]} ${a}"><span class="w${B.gw(i.gz[0])}">${i.gz[0]}</span><small>${SS1[a]}</small></span><span class="kgc" title="${i.gz[1]} ${b}（本氣）"><span class="w${B.zw(i.gz[1])}">${i.gz[1]}</span><small>${SS1[b]}</small></span>`; })() : gzHtml(i.gz)}</span><span class="kl">${lab}</span>${cxTag(i.gz)}${pillTags(i.gz)}${ics}</button>`);
   });
   while (cells.length % 7) cells.push('<div class="kc out"></div>');
   const cal = `<div class="card"><div class="kym"><button class="btn sm" data-step="-1" aria-label="上一版">◀</button><span class="t"><span class="tt">${esc(pg.title)}</span><span class="tp">${(() => { const ds = days.map(B.dayInfo), ys = [...new Set(ds.map(x => x.ygz))], ms = [...new Set(ds.map(x => x.mgz))];
