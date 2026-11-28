@@ -545,8 +545,8 @@ function bigFormView() {
   return `<div class="modal" data-bigbg><div class="sheet"><h3>📌 加人生大事</h3>
     <div class="row"><input type="date" id="bgD" class="grow" value="${f.day || ''}" max="${today()}"><select id="bgP" class="grow" style="width:auto"><option value="d"${f.prec === 'd' ? ' selected' : ''}>確實日子</option><option value="m"${f.prec === 'm' ? ' selected' : ''}>只知月份</option><option value="y"${f.prec === 'y' ? ' selected' : ''}>只知年份</option></select></div>
     ${f.cat && f.cat !== '整體' ? `<p class="hint" style="margin:8px 0 0">${CAT_LABEL[f.cat] || f.cat}嘅大事 · <a href="#" data-bigall>睇晒所有類型</a></p>` : ''}
-    <p class="hint" style="margin:8px 0 4px">壞事</p><div class="chips">${BIG_BAD.filter(inCat).map(chip).join('') || '<span class="hint">—</span>'}</div>
     <p class="hint" style="margin:8px 0 4px">好事</p><div class="chips">${BIG_GOOD.filter(inCat).map(chip).join('') || '<span class="hint">—</span>'}</div>
+    <p class="hint" style="margin:8px 0 4px">壞事</p><div class="chips">${BIG_BAD.filter(inCat).map(chip).join('') || '<span class="hint">—</span>'}</div>
     <input type="text" id="bgT" maxlength="10" placeholder="或者自己打類型（10 字內）" value="${f.type && !BIG[f.type] ? esc(f.type) : ''}" style="margin-top:8px">
     <p class="hint" style="margin:8px 0 4px">有幾大件事？大事超過日常五星，算 6 至 10 分${f.type ? '（已按類型預設，可以改）' : ''}<b class="c${lvl(v)}" style="float:right">${v ? (v > 0 ? '好' : '壞') + Math.abs(v) : ''}</b></p>
     <div class="rs">${[10, 9, 8, 7, 6].map(k => `<button type="button" class="rt bd big${v <= -k ? ' on' : ''}" data-bigv="${-k}" aria-label="壞${k}">💥</button>`).join('')}<span class="mid"></span>${[6, 7, 8, 9, 10].map(k => `<button type="button" class="rt gd big${v >= k ? ' on' : ''}" data-bigv="${k}" aria-label="好${k}">🌟</button>`).join('')}</div>
