@@ -354,6 +354,26 @@
     list.forEach(([d, n]) => { let x = d; while (solarOf(x).getWeek() === 0 || out[x]) x = addDays(x, 1); out[x] = out[x] ? out[x] + '、' + n : (x !== d ? n + '（補假）' : n); });
     return holCache[y] = out;
   }
-  const api = { xunkong, triads, TIAOHOU, hkHolidays, CITIES, dstAt, correct, yuanOf, ziping, zpDay, mpDay, CANG, nextGz, chartOf, flowOf, jinOf, gzYearOf, mingGong, GAN, ZHI, WX, ZWX, gi, zi, gw, zw, shishen, zss, pillarsOf, dayInfo, addDays, pageOf, daysOf, relations, features, stats, predict, ymdOf, solarOf, pad };
+  // ---------- 盲派做功（用 engine.js：由 blind8 抽出嘅招感、粘連、啟動、做功） ----------
+  // 砌同 blind8 一樣嘅柱：時日月年 → 元運（預設唔計，gz 留空）→ 大運 → 流年 → 進氣流年 → 流月 → 進氣流月 → 流日
+  function mpCols(ch, ymd) {
+    const P = ch.P, cc = [];
+    if (P[3]) cc.push({ h: '時柱', gz: P[3] });
+    cc.push({ h: '日柱', gz: P[2], dm: true }, { h: '月柱', gz: P[1] }, { h: '年柱', gz: P[0] });
+    const fl = flowOf(ch, ymd);
+    fl.filter(c => c.yuan).forEach(c => cc.push({ h: c.h, gz: null, dyn: true, yuan: true }));
+    const dy = fl.find(c => c.h === '大運'); cc.push({ h: '大運', gz: dy ? dy.gz : null, dyn: true });
+    fl.filter(c => ['流年', '進氣流年', '流月', '進氣流月', '流日'].includes(c.h)).forEach(c => cc.push({ h: c.h, gz: c.gz, dyn: true }));
+    return cc;
+  }
+  // 每日做功：天干、地支分開計；ws[i] = 'ok' 做到功、'no' 做唔到功（同 blind8 逐日計（卡死日子）用嘅 xjEngine 一樣）
+  function mpWork(ch, ymd) {
+    const MP = root.MP || (typeof require !== 'undefined' ? require('./engine.js') : null);
+    if (!ch || !MP) return null;
+    const cc = mpCols(ch, ymd), nat = cc.map((c, i) => i).filter(i => /^[年月日時]柱$/.test(cc[i].h) && cc[i].gz);
+    const r = [0, 1].map(k => MP.xjEngine(cc, k, nat));
+    return { cc, ws: r.map(x => x[5]), ok: r[0][0] + r[1][0], no: r[0][1] + r[1][1] };
+  }
+  const api = { mpCols, mpWork, xunkong, triads, TIAOHOU, hkHolidays, CITIES, dstAt, correct, yuanOf, ziping, zpDay, mpDay, CANG, nextGz, chartOf, flowOf, jinOf, gzYearOf, mingGong, GAN, ZHI, WX, ZWX, gi, zi, gw, zw, shishen, zss, pillarsOf, dayInfo, addDays, pageOf, daysOf, relations, features, stats, predict, ymdOf, solarOf, pad };
   if (typeof module !== 'undefined') module.exports = api; else root.BD = api;
 })(typeof window !== 'undefined' ? window : globalThis);

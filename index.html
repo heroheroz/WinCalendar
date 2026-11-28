@@ -278,6 +278,7 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);font-weight:700}
   <button type="button" data-tab="me"><b>☯</b>我嘅盤</button>
 </nav>
 <script src="lunar-1.7.7.js"></script>
+<script src="engine.js"></script>
 <script src="core.js"></script>
 <script src="s2t.js"></script>
 <script src="config.js"></script>
@@ -341,12 +342,24 @@ function tjInfo() {
   return { label: TJ[S.tj][0], vdm, pos, note };
 }
 let ZP = null, TJI = null;
+// 盲派做功（同 blind8 逐日計算一樣嘅計法）；太極點揀咗六親就淨係計嗰幾個位；計過就記住
+const MPC = new Map();
+function mpOf(ymd) {
+  if (!CH) return null;
+  const key = JSON.stringify(D.profile && D.profile.birth) + '|' + (TJI && TJI.pos || []).join() + '|' + ymd;
+  if (MPC.has(key)) return MPC.get(key);
+  const w = B.mpWork(CH, ymd); if (!w) return null;
+  const PI = { 年柱: 0, 月柱: 1, 日柱: 2, 時柱: 3 }, items = [];
+  w.ws.forEach((m, k) => Object.entries(m).forEach(([ci, st]) => { const c = w.cc[ci], n = PI[c.h]; if (TJI && TJI.pos && !TJI.pos.includes((k ? 'z' : 'g') + n)) return; items.push({ k, n, ch: c.gz[k], st }); }));
+  const r = { v: items.filter(x => x.st === 'ok').length - items.filter(x => x.st === 'no').length, items, cc: w.cc };
+  MPC.set(key, r); return r;
+}
 // 每日分數：>0 好日（底色綠），<0 唔好（底色紅）
 function dayScore(i) {
   if (!P) return null;
   if (S.hl === 'stat') { const p = B.predict(i, P, ST); return p ? p.v : null; }
   if (S.hl === 'zp') { const f = CH ? B.flowOf(CH, i.ymd).find(c => c.h === '大運') : null, z = B.zpDay(i, ZP, f && f.gz); return z ? z.v : null; }
-  if (S.hl === 'mp') { const m = B.mpDay(i, P, TJI.pos); return m ? m.v : null; }
+  if (S.hl === 'mp') { const m = mpOf(i.ymd); return m ? m.v : null; }
   return null;
 }
 // 「整體」唔對應任何十神／干支，所以唔再做每日範疇（舊記錄照計入合計）
@@ -551,7 +564,7 @@ function calCard() {
     ${!P ? `<div class="row hlbar"><span class="hint">好壞日：</span>${Object.values(HL).map(n => `<button class="btn sm" data-needbirth>${n}</button>`).join('')}<span class="hint">（要先填出生資料）</span></div>` : ''}
     ${P ? `<div class="row hlbar"><span class="hint">好壞日：</span>${Object.entries(HL).map(([k, n]) => `<button class="btn sm" data-hl="${k}" aria-pressed="${S.pred && S.hl === k}">${n}</button>`).join('')}
       <select data-tj aria-label="太極點" style="width:auto;padding:4px 8px">${Object.keys(TJ).map(k => `<option value="${k}"${S.tj === k ? ' selected' : ''}>太極：${TJ[k][0]}</option>`).join('')}</select></div>
-      ${S.pred ? `<div class="hint" style="margin:-2px 0 6px">${S.hl === 'stat' ? '綠底＝你記錄入面同類日子偏好，紅底＝偏差（要記多啲先準）' : S.hl === 'zp' ? `子平：${esc(ZP.ge)}，${esc(ZP.why)}；喜${ZP.xi.map(x => B.WX[x]).join('')}、忌${ZP.ji.map(x => B.WX[x]).join('')}${ZP.tiao != null ? `（調候用${B.WX[ZP.tiao]}）` : ''}。綠底＝流日五行係喜，紅底＝係忌` : '盲派（簡化）：綠底＝流日啟動得多（做到功），紅底＝粘住多（做唔到功）'}${TJI.note ? '。' + esc(TJI.note) : ''}</div>` : ''}` : ''}
+      ${S.pred ? `<div class="hint" style="margin:-2px 0 6px">${S.hl === 'stat' ? '綠底＝你記錄入面同類日子偏好，紅底＝偏差（要記多啲先準）' : S.hl === 'zp' ? `子平：${esc(ZP.ge)}，${esc(ZP.why)}；喜${ZP.xi.map(x => B.WX[x]).join('')}、忌${ZP.ji.map(x => B.WX[x]).join('')}${ZP.tiao != null ? `（調候用${B.WX[ZP.tiao]}）` : ''}。綠底＝流日五行係喜，紅底＝係忌` : '盲派做功（同八字網站一樣計法）：綠底＝做到功嘅字多過做唔到功，紅底＝相反'}${TJI.note ? '。' + esc(TJI.note) : ''}</div>` : ''}` : ''}
     ${onboardHtml()}
     ${S.pred && S.hl === 'stat' ? gzStatHtml() : ''}
     <div class="kcal">${[0, 1, 2, 3, 4, 5, 6].map(k => (k + (S.wk || 0)) % 7).map(w => `<div class="kwd${w === 0 ? ' sun' : w === 6 ? ' sat' : ''}">${'日一二三四五六'[w]}</div>`).join('')}${cells.join('')}</div>
@@ -662,9 +675,9 @@ function modeHtml(i) {
       <p class="hint">簡化計法：身強弱用藏干計分（月令 ×2.5），未計合化同從格細節；調候表係常見版本，只供參考。</p></div>`;
   }
   if (S.hl === 'mp') {
-    const m = B.mpDay(i, P, TJI.pos);
-    return `<div class="mode"><p><b>盲派（簡化）</b>（太極：${esc(TJI.label)}）　啟動：${m.on.length ? esc(m.on.join('、')) : '冇'}；粘住：${m.stick.length ? esc(m.stick.join('、')) : '冇'} → <b class="c${m.v > 0 ? 2 : m.v < 0 ? -2 : 0}">${m.v > 0 ? '做到功' : m.v < 0 ? '做唔到功' : '平'}（${m.v > 0 ? '+' : ''}${m.v}）</b></p>
-      <p class="hint">只計流日對原局嘅啟動（七殺、沖刑害）同粘連（合、伏吟）。${TJI.note ? esc(TJI.note) + '。' : ''}</p></div>`;
+    const m = mpOf(i.ymd), PN = '年月日時', it = x => `<span class="rel ${x.st === 'ok' ? 'rhe' : 'rkc'}">${PN[x.n]}${x.k ? '支' : '干'}<b class="w${x.k ? B.zw(x.ch) : B.gw(x.ch)}">${x.ch}</b> ${x.st === 'ok' ? '做到功' : '做唔到功'}</span>`;
+    return `<div class="mode"><p><b>盲派做功</b>（太極：${esc(TJI.label)}）　${m.items.length ? m.items.map(it).join(' ') : '<span class="hint">呢日原局冇字要做功</span>'} → <b class="c${m.v > 0 ? 2 : m.v < 0 ? -2 : 0}">${m.v > 0 ? '做到功多' : m.v < 0 ? '做唔到功多' : '平'}（${m.v > 0 ? '+' : ''}${m.v}）</b></p>
+      <p class="hint">計法同八字網站嘅逐日計算一樣（招感、粘連、啟動、做功，連招殺星），柱：${m.cc.filter(c => c.gz).map(c => c.h.replace('柱', '')).join('、')}。${TJI.note ? esc(TJI.note) + '。' : ''}${D.profile && D.profile.case_id ? ` <a href="${BLIND8}?case=${esc(D.profile.case_id)}" target="_blank" rel="noopener">喺八字網站睇呢個盤嘅箭咀 ↗</a>` : ''}</p></div>`;
   }
   return '';
 }
