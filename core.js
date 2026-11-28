@@ -120,7 +120,9 @@
     events.forEach(e => {
       if (cat && e.cat !== cat) return;
       if (e.score == null) return;   // 0 = 冇乜特別，都要計（係對照）
-      const fs = cache[e.day] || (cache[e.day] = features(dayInfo(e.day), P));
+      // 只知月份：淨計流月、流年；只知年份：淨計流年（唔計流日，免得拉歪）
+      const ck = e.day + (e.prec || 'd');
+      const fs = cache[ck] || (cache[ck] = features(dayInfo(e.day), P).filter(k => e.prec === 'y' ? /流年/.test(k) : e.prec === 'm' ? /流年|流月/.test(k) : true));
       fs.forEach(k => {
         const s = m.get(k) || { k, n: 0, sum: 0, good: 0, bad: 0 };
         s.n++; s.sum += e.score; if (e.score > 0) s.good++; else if (e.score < 0) s.bad++; else s.flat = (s.flat || 0) + 1;
