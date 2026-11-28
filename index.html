@@ -166,6 +166,13 @@ textarea{min-height:64px;resize:vertical}
 .al-r6{display:grid;grid-template-columns:repeat(3,1fr)}.al-r6>div:nth-child(n+4){border-top:1px dotted var(--ink)}.al-r6>div:nth-child(4){border-left:0}
 @keyframes alIn{from{transform:translateX(30px) rotate(1deg);opacity:0}to{transform:none;opacity:1}}@keyframes alBack{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
 .al-in{animation:alIn .35s ease-out}.al-back{animation:alBack .35s ease-out}
+/* 干支好壞比例 */
+.gstat{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.gsrow{display:grid;gap:3px;margin:6px 0}.g10{grid-template-columns:repeat(10,1fr)}.g12{grid-template-columns:repeat(12,1fr)}
+.gs{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);border-radius:8px;padding:4px 1px;background:var(--bg);min-width:0}
+.gs b{font-family:var(--f-display);font-size:18px;line-height:1.1}.gs small{font-size:10px;line-height:1.2}.gs.empty{opacity:.45}
+.gs.s2,.gs.s1{background:color-mix(in srgb,var(--good) 18%,var(--bg))}.gs.s-2,.gs.s-1{background:color-mix(in srgb,var(--bad) 16%,var(--bg))}
+.gsb{display:flex;width:86%;height:4px;border-radius:2px;overflow:hidden;background:var(--soft)}.gsn{color:var(--muted);white-space:nowrap;transform:scale(.9)}
 /* 撕月曆 */
 .calwrap{position:relative;padding-top:6px}
 .calwrap>.card{position:relative}
@@ -462,9 +469,25 @@ function calCard() {
       <select data-tj aria-label="太極點" style="width:auto;padding:4px 8px">${Object.keys(TJ).map(k => `<option value="${k}"${S.tj === k ? ' selected' : ''}>太極：${TJ[k][0]}</option>`).join('')}</select></div>
       ${S.pred ? `<div class="hint" style="margin:-2px 0 6px">${S.hl === 'stat' ? '綠底＝你記錄入面同類日子偏好，紅底＝偏差（要記多啲先準）' : S.hl === 'zp' ? `子平：${esc(ZP.ge)}，${esc(ZP.why)}；喜${ZP.xi.map(x => B.WX[x]).join('')}、忌${ZP.ji.map(x => B.WX[x]).join('')}${ZP.tiao != null ? `（調候用${B.WX[ZP.tiao]}）` : ''}。綠底＝流日五行係喜，紅底＝係忌` : '盲派（簡化）：綠底＝流日啟動得多（做到功），紅底＝粘住多（做唔到功）'}${TJI.note ? '。' + esc(TJI.note) : ''}</div>` : ''}` : ''}
     <div class="kcal">${'日一二三四五六'.split('').map(w => `<div class="kwd">${w}</div>`).join('')}${cells.join('')}</div>
+    ${S.pred && S.hl === 'stat' ? gzStatHtml() : ''}
     ${P ? '<div class="legend"><span>🐎 驛馬到／動</span><span>🌸 桃花到／動</span><span>✨ 天合地合</span><span>⚡ 天剋地沖</span><span>魁罡／坐辰戌</span></div>' : ''}
     ${P ? '' : '<p class="hint">去「我嘅盤」填出生資料，月曆就會顯示十神、剋沖／天地合，同埋統計你自己嘅好壞日。</p>'}</div>`;
   return cal;
+}
+// 統計模式：月曆下面列出每個天干、地支喺你記錄入面嘅好壞比例
+function gzStatHtml() {
+  const n = D.events.filter(e => e.score != null && (!S.cat || catOf(e) === S.cat)).length;
+  const tile = (k, c, w) => {
+    const st = ST.get(k + ':' + c);
+    if (!st) return `<div class="gs empty"><b class="w${w}">${c}</b><small>—</small></div>`;
+    const g = st.good / st.n * 100, f = (st.flat || 0) / st.n * 100;
+    return `<div class="gs ${avgCls(st.avg)}" title="${c}：${st.n} 次，${st.good} 好 ${st.flat || 0} 平 ${st.bad} 壞，平均 ${st.avg.toFixed(2)}"><b class="w${w}">${c}</b><small class="${avgCls(st.avg).replace('s', 'c')}">${st.avg > 0 ? '+' : ''}${st.avg.toFixed(1)}</small>
+      <span class="gsb"><i style="width:${g}%;background:var(--good)"></i><i style="width:${f}%;background:var(--muted)"></i><i style="flex:1;background:var(--bad)"></i></span><small class="gsn">${st.good}好${st.bad}壞</small></div>`;
+  };
+  return `<div class="gstat"><b>你記錄入面每個干支嘅好壞（流日）</b> <span class="hint">共 ${n} 項評分${S.cat ? '，只計「' + (CAT_LABEL[S.cat] || S.cat) + '」' : ''}</span>
+    <div class="gsrow g10">${B.GAN.split('').map(c => tile('日干', c, B.gw(c))).join('')}</div>
+    <div class="gsrow g12">${B.ZHI.split('').map(c => tile('日支', c, B.zw(c))).join('')}</div>
+    <div class="hint">每格：平均分（−5 至 +5），條色＝好／平／壞比例。去「統計」分頁睇十神、刑沖合等更多分類。</div></div>`;
 }
 function calView() { return `<div class="two"><div class="calwrap" id="calwrap">${calCard()}</div>${dayView()}</div>`; }
 // 撕月曆效果：向前翻就將舊一頁蓋喺上面撕走；向後翻就新一頁跌落嚟
