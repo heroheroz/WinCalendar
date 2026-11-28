@@ -85,7 +85,10 @@ textarea{min-height:64px;resize:vertical}
 .kc[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:-1px;background:var(--paper)}
 .kc.tdy .kd{background:var(--accent);color:var(--paper);border-radius:8px;padding:0 5px}
 .kd{font-size:13px;color:var(--muted)}
-.kg{font-family:var(--f-display);font-weight:700;font-size:clamp(17px,4.6vw,26px);line-height:1.1}
+/* 干支直排：天干喺上、地支喺下（同傳統萬年曆一樣） */
+.kg{font-family:var(--f-display);font-weight:700;font-size:clamp(18px,5vw,26px);line-height:1.02;display:flex;flex-direction:column;align-items:center;margin:1px 0}
+.kym .t{display:flex;flex-direction:column;align-items:center;gap:2px}.kym .tt{font-size:13px;color:var(--muted);font-weight:600}
+.kym .tp{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;justify-content:center;font-family:var(--f-display);font-weight:700;font-size:22px}.kym .tp small{font-size:13px;color:var(--muted);font-family:var(--f-body);margin-left:1px}
 .kl{font-size:11px;color:var(--muted)}.kl b{font-weight:600}
 .kj{display:inline-block;font-size:14px;font-weight:800;line-height:1.3;color:var(--accent);border:1.5px solid var(--accent);border-radius:6px;padding:0 4px;margin:1px 0}
 .kj.jie{color:var(--paper);background:var(--accent)}
@@ -122,6 +125,11 @@ textarea{min-height:64px;resize:vertical}
 .sheet{background:var(--paper);border-radius:18px 18px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:92vh;overflow:auto}
 .chip.cbad[aria-pressed="true"]{background:var(--bad);border-color:var(--bad);color:#fff}.chip.cgood[aria-pressed="true"]{background:var(--good);border-color:var(--good);color:#fff}
 .bigev{padding:6px 8px;border-radius:8px;margin:6px 0;background:var(--soft);border-left:5px solid var(--good)}.bigev.bad{border-left-color:var(--bad)}
+/* 好壞日底色 */
+.kc.hlg{background-color:color-mix(in srgb,var(--good) 26%,var(--bg))}
+.kc.hlb{background-color:color-mix(in srgb,var(--bad) 24%,var(--bg))}
+[data-theme="pop"] .kc.hlg{background-color:#b8f0c6}[data-theme="pop"] .kc.hlb{background-color:#ffc4bd}
+.hlbar{gap:6px;margin:0 0 6px}.mode p{line-height:1.7;margin:6px 0}
 /* 撕月曆 */
 .calwrap{position:relative;padding-top:6px}
 .calwrap>.card{position:relative}
@@ -226,6 +234,36 @@ const BIG = {
 const BIG_BAD = Object.keys(BIG).filter(k => BIG[k][0] < 0), BIG_GOOD = Object.keys(BIG).filter(k => BIG[k][0] > 0);
 const catOf = e => BIG[e.cat] ? BIG[e.cat][1] : e.cat;
 let bigForm = null;   // {day, prec, type, score, note}
+// ---------- 三種推算模式（統計、子平、盲派）同太極點 ----------
+const HL = { stat: '統計', zp: '子平', mp: '盲派' };
+// 太極點：預設日主；可以轉去六親星（男女唔同）
+const TJ = { self: ['日主（自己）'], father: ['父親', ['偏財']], mother: ['母親', ['正印', '偏印']], spouse: ['配偶', null], kids: ['子女', null], sib: ['兄弟姊妹', ['比肩', '劫財']] };
+const GONG = { father: [0, 1], mother: [0, 1], spouse: [2], kids: [3], sib: [1] };   // 原局冇呢粒星就睇宮位（年月＝父母、日支＝配偶、時＝子女、月＝兄弟）
+function tjSS(k) {
+  const male = !(CH && CH.sex === 0);
+  if (k === 'spouse') return male ? ['正財', '偏財'] : ['正官', '七殺'];
+  if (k === 'kids') return male ? ['七殺', '正官'] : ['食神', '傷官'];
+  return (TJ[k] || [])[1] || null;
+}
+function tjInfo() {
+  if (!P || S.tj === 'self' || !TJ[S.tj]) return { label: '日主', vdm: null, pos: null, note: '' };
+  const ss = tjSS(S.tj), dm = P[2][0];
+  const vdm = B.GAN.split('').find(g => B.shishen(dm, g) === ss[0]);
+  const pos = [];
+  P.forEach((q, i) => { if (!q) return; if (i !== 2 && ss.includes(B.shishen(dm, q[0]))) pos.push('g' + i); if (ss.includes(B.zss(dm, q[1]))) pos.push('z' + i); });
+  let note = `${TJ[S.tj][0]}睇${ss.join('、')}（${vdm}）`;
+  if (!pos.length) { (GONG[S.tj] || []).forEach(i => { if (P[i]) { if (i !== 2) pos.push('g' + i); pos.push('z' + i); } }); note += '；原局冇呢粒星，盲派改睇宮位'; }
+  return { label: TJ[S.tj][0], vdm, pos, note };
+}
+let ZP = null, TJI = null;
+// 每日分數：>0 好日（底色綠），<0 唔好（底色紅）
+function dayScore(i) {
+  if (!P) return null;
+  if (S.hl === 'stat') { const p = B.predict(i, P, ST); return p ? p.v : null; }
+  if (S.hl === 'zp') { const z = B.zpDay(i, ZP); return z ? z.v : null; }
+  if (S.hl === 'mp') { const m = B.mpDay(i, P, TJI.pos); return m ? m.v : null; }
+  return null;
+}
 const CAT_MAIN = ['整體', '財運', '事業', '感情', '健康'];
 const CAT_LABEL = { 事業: '事業／學業' };
 const CAT_OPT = ['學業', '父母', '兄弟姊妹', '配偶', '子女', '朋友', '出行', '是非'];
@@ -240,16 +278,16 @@ const gzHtml = gz => gz ? `<span class="w${B.gw(gz[0])}">${gz[0]}</span><span cl
 // ---------- 狀態 ----------
 const LS = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const LSset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
-const S = Object.assign({ tab: 'cal', mode: 'j', pred: true, cat: '', theme: '', seen: false }, LS('wc-ui') || {});
+const S = Object.assign({ tab: 'cal', mode: 'j', pred: true, cat: '', theme: '', seen: false, hl: 'stat', tj: 'self' }, LS('wc-ui') || {});
 let showIntro = !S.seen;
 if (S.theme) document.documentElement.dataset.theme = S.theme;
 S.sel = today(); S.anchor = S.sel;
 let D = { profile: null, events: [] };       // profile: {name,birth,case_id,auto_sync}
 let user = null, sb = null, P = null, ST = null, openNote = null;
-const saveUi = () => LSset('wc-ui', { tab: S.tab, mode: S.mode, pred: S.pred, cat: S.cat, theme: S.theme, seen: S.seen });
+const saveUi = () => LSset('wc-ui', { tab: S.tab, mode: S.mode, pred: S.pred, cat: S.cat, theme: S.theme, seen: S.seen, hl: S.hl, tj: S.tj });
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 let CH = null;
-function recalc() { CH = D.profile && D.profile.birth ? B.chartOf(D.profile.birth) : null; P = CH ? CH.P : null; ST = B.stats(D.events, P, S.cat); }
+function recalc() { CH = D.profile && D.profile.birth ? B.chartOf(D.profile.birth) : null; P = CH ? CH.P : null; ST = B.stats(D.events, P, S.cat); TJI = tjInfo(); ZP = P ? B.ziping(P, TJI.vdm) : null; }
 
 // ---------- 資料（登入用 Supabase，未登入存本機） ----------
 const cloudOk = window.WC_CLOUD && window.WC_CLOUD.url && window.supabase;
@@ -369,17 +407,21 @@ function calCard() {
     let mark = '';
     const sc = ev.filter(e => e.score != null);
     if (ev.length) { const a = sc.length ? sc.reduce((s, e) => s + e.score, 0) / sc.length : 0; mark = `<span class="evbar ${avgCls(a)}"></span><span class="evn ${avgCls(a)}">${ev.length}</span>`; }
-    else if (S.pred && P && d >= t) { const p = B.predict(i, P, ST); if (p && Math.abs(p.v) >= 0.35) mark = `<span class="pr ${p.v > 0 ? 'c2' : 'c-2'}" title="統計預估">${p.v > 0 ? '▲' : '▼'}</span>`; }
     const lab = i.jq ? `<b class="kj${JIE.includes(i.jq) ? ' jie' : ''}">${i.jq}</b>` : i.lday === 1 ? `<b>${i.lm}</b>` : i.ld;
     const rl = P ? B.relations(i.gz, '', P) : [], fx = rl.some(x => /剋沖/.test(x.f)) ? ' fx-kc' : rl.some(x => /天地合/.test(x.f)) ? ' fx-he' : '';
+    const dsc = S.pred ? dayScore(i) : null, th = S.hl === 'stat' ? 0.35 : 0, hl = dsc == null ? '' : dsc > th ? ' hlg' : dsc < -th ? ' hlb' : '';
     const sts = starsOf(i.gz), icl = ev.filter(x => x.big).map(x => ({ ic: (BIG[x.cat] || [])[2] || '📌', t: x.cat })).concat(sts.map(x => ({ ic: x.ic, t: x.t }))).concat(fx === ' fx-kc' ? [{ ic: '⚡', t: '天剋地沖' }] : fx === ' fx-he' ? [{ ic: '✨', t: '天合地合' }] : []);
     const ics = icl.length ? `<span class="ics" title="${icl.map(x => x.t).join('、')}">${icl.map(x => x.ic).join('')}</span>` : '';
-    cells.push(`<button type="button" class="kc e${B.gw(i.gz[0])}${fx}${sts.map(x => ' s' + x.k).join('')}${KUIGANG.includes(i.gz) ? ' ckg' : /[辰戌]/.test(i.gz[1]) ? ' ccx' : ''}${d === t ? ' tdy' : ''}" aria-pressed="${d === S.sel}" data-day="${d}"><span class="kd">${i.day === 1 ? i.month + '月' : ''}${i.day}</span><span class="kg">${gzHtml(i.gz)}</span><span class="kl">${lab}</span>${cxTag(i.gz)}${dm ? `<span class="ks">${B.shishen(dm, i.gz[0])}</span>` : ''}${pillTags(i.gz)}${ics}${mark}</button>`);
+    cells.push(`<button type="button" class="kc e${B.gw(i.gz[0])}${fx}${hl}${sts.map(x => ' s' + x.k).join('')}${KUIGANG.includes(i.gz) ? ' ckg' : /[辰戌]/.test(i.gz[1]) ? ' ccx' : ''}${d === t ? ' tdy' : ''}" aria-pressed="${d === S.sel}" data-day="${d}"><span class="kd">${i.day === 1 ? i.month + '月' : ''}${i.day}</span><span class="kg">${gzHtml(i.gz)}</span><span class="kl">${lab}</span>${cxTag(i.gz)}${dm ? `<span class="ks">${B.shishen(dm, i.gz[0])}</span>` : ''}${pillTags(i.gz)}${ics}${mark}</button>`);
   });
   while (cells.length % 7) cells.push('<div class="kc out"></div>');
-  const cal = `<div class="card"><div class="kym"><button class="btn sm" data-step="-1" aria-label="上一版">◀</button><span class="t">${esc(pg.title)}${(() => { const f = B.dayInfo(pg.start); return cxTag(f.ygz).replace('>魁罡<', '>年魁罡<').replace('>坐辰戌<', '>年坐辰戌<') + cxTag(f.mgz).replace('>魁罡<', '>月魁罡<').replace('>坐辰戌<', '>月坐辰戌<'); })()}</span><button class="btn sm" data-step="1" aria-label="下一版">▶</button></div>
+  const cal = `<div class="card"><div class="kym"><button class="btn sm" data-step="-1" aria-label="上一版">◀</button><span class="t"><span class="tt">${esc(pg.title)}</span><span class="tp">${(() => { const ds = days.map(B.dayInfo), ys = [...new Set(ds.map(x => x.ygz))], ms = [...new Set(ds.map(x => x.mgz))];
+      return `<span>${ys.map(gzHtml).join('／')}<small>年</small></span><span>${ms.map(gzHtml).join('／')}<small>月</small></span>`; })()}</span><span>${(() => { const f = B.dayInfo(pg.start); return cxTag(f.ygz).replace('>魁罡<', '>年魁罡<').replace('>坐辰戌<', '>年坐辰戌<') + cxTag(f.mgz).replace('>魁罡<', '>月魁罡<').replace('>坐辰戌<', '>月坐辰戌<'); })()}</span></span><button class="btn sm" data-step="1" aria-label="下一版">▶</button></div>
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="row"><button class="btn sm" data-mode="j" aria-pressed="${S.mode === 'j'}">節月</button><button class="btn sm" data-mode="g" aria-pressed="${S.mode === 'g'}">西曆月</button></span>
-    <span class="row"><label class="hint"><input type="checkbox" data-pred ${S.pred ? 'checked' : ''}> ▲▼預估</label><button class="btn sm" data-today>今日</button></span></div>
+    <span class="row"><button class="btn sm" data-today>今日</button></span></div>
+    ${P ? `<div class="row hlbar"><span class="hint">好壞日：</span>${Object.entries(HL).map(([k, n]) => `<button class="btn sm" data-hl="${k}" aria-pressed="${S.pred && S.hl === k}">${n}</button>`).join('')}
+      <select data-tj aria-label="太極點" style="width:auto;padding:4px 8px">${Object.keys(TJ).map(k => `<option value="${k}"${S.tj === k ? ' selected' : ''}>太極：${TJ[k][0]}</option>`).join('')}</select></div>
+      ${S.pred ? `<div class="hint" style="margin:-2px 0 6px">${S.hl === 'stat' ? '綠底＝你記錄入面同類日子偏好，紅底＝偏差（要記多啲先準）' : S.hl === 'zp' ? `子平：${esc(ZP.ge)}，${esc(ZP.why)}；喜${ZP.xi.map(x => B.WX[x]).join('')}、忌${ZP.ji.map(x => B.WX[x]).join('')}${ZP.tiao != null ? `（調候用${B.WX[ZP.tiao]}）` : ''}。綠底＝流日五行係喜，紅底＝係忌` : '盲派（簡化）：綠底＝流日啟動得多（做到功），紅底＝粘住多（做唔到功）'}${TJI.note ? '。' + esc(TJI.note) : ''}</div>` : ''}` : ''}
     <div class="kcal">${'日一二三四五六'.split('').map(w => `<div class="kwd">${w}</div>`).join('')}${cells.join('')}</div>
     ${P ? '<div class="legend"><span>🐎 驛馬到／動</span><span>🌸 桃花到／動</span><span>✨ 天合地合</span><span>⚡ 天剋地沖</span><span>魁罡／坐辰戌</span></div>' : ''}
     ${P ? '' : '<p class="hint">去「我嘅盤」填出生資料，月曆就會顯示十神、剋沖／天地合，同埋統計你自己嘅好壞日。</p>'}</div>`;
@@ -401,6 +443,15 @@ function tearOnOpen() {
   const a = S.anchor, sl = S.sel; S.anchor = S.sel = last; const old = calCard(); S.anchor = a; S.sel = sl;
   flip(old, 1);
 }
+function modeHtml(i) {
+  if (!P) return '';
+  const z = B.zpDay(i, ZP), m = B.mpDay(i, P, TJI.pos), w = x => `<b class="w${x}">${B.WX[x]}</b>`;
+  const zs = z.parts.map(x => `${x.h}${w(x.e)}${x.s > 0 ? '（喜）' : x.s < 0 ? '（忌）' : ''}`).join('、');
+  return `<details class="mode"${S.pred && S.hl !== 'stat' ? ' open' : ''}><summary>子平同盲派點睇呢日（太極：${esc(TJI.label)}）</summary>
+    <p><b>子平</b>　${esc(ZP.ge)}；${esc(ZP.why)}；喜${ZP.xi.map(w).join('')}，忌${ZP.ji.map(w).join('')}${ZP.tiao != null ? `，調候用${w(ZP.tiao)}` : ''}。<br>呢日：${zs} → <b class="c${z.v > 0 ? 2 : z.v < 0 ? -2 : 0}">${z.v > 0 ? '偏好' : z.v < 0 ? '偏差' : '平'}（${z.v > 0 ? '+' : ''}${z.v}）</b></p>
+    <p><b>盲派（簡化）</b>　啟動：${m.on.length ? esc(m.on.join('、')) : '冇'}；粘住：${m.stick.length ? esc(m.stick.join('、')) : '冇'} → <b class="c${m.v > 0 ? 2 : m.v < 0 ? -2 : 0}">${m.v > 0 ? '做到功' : m.v < 0 ? '做唔到功' : '平'}（${m.v > 0 ? '+' : ''}${m.v}）</b></p>
+    <p class="hint">子平用格局、身強弱、喜忌同調候嘅簡化計法；盲派只計流日對原局嘅啟動（七殺、沖刑害）同粘連（合、伏吟），未計招感、大運流年同做功鏈。完整做功請用八字網站。${TJI.note ? esc(TJI.note) + '。' : ''}</p></details>`;
+}
 function dayView() {
   const d = S.sel, i = B.dayInfo(d), dm = P && P[2][0], ev = evOf(d);
   const pil = (h, gz, jin) => `<div class="pil${jin ? ' jin' : ''}" ${jin ? `title="鋼佬進氣：${jin} 起入氣"` : ''}><div class="h">${h}</div><div class="g">${gzHtml(gz)}</div>${cxTag(gz)}${dm ? `<div class="s">${B.shishen(dm, gz[0])}／${B.zss(dm, gz[1])}</div>` : ''}</div>`;
@@ -421,7 +472,7 @@ function dayView() {
   return `<div class="card"><h3>${i.year}年${i.month}月${i.day}日（${'日一二三四五六'[i.week]}）<span class="hint"> 農曆${i.lm}${i.ld}${i.jq ? ' · ' + i.jq : ''}</span></h3>
     <div class="pils">${B.flowOf(CH, d).map(c => pil(c.h, c.gz, c.jin)).join('')}</div>
     ${P ? (() => { const r = B.relations(i.gz, '', P), sp = starsOf(i.gz).map(x => `${x.ic} ${x.d}`).concat(r.filter(x => /剋沖|天地合/.test(x.f)).map(x => (/剋沖/.test(x.f) ? '⚡ ' : '✨ ') + x.t.replace(/^/, '流日'))); return sp.length ? `<div class="spd">${sp.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''; })() : ''}
-    ${P ? `<div style="margin:6px 0"><b>流日同原局：</b>${relHtml(i.gz, '流日')}</div><details><summary>其他柱同原局（大運、流年、流月、進氣…）</summary>${B.flowOf(CH, d).filter(c => c.h !== '流日').map(c => `<div style="margin:4px 0">${c.h} ${gzHtml(c.gz)}：${relHtml(c.gz, c.h)}</div>`).join('')}</details>${pred}` : ''}
+    ${P ? `<div style="margin:6px 0"><b>流日同原局：</b>${relHtml(i.gz, '流日')}</div><details><summary>其他柱同原局（大運、流年、流月、進氣…）</summary>${B.flowOf(CH, d).filter(c => c.h !== '流日').map(c => `<div style="margin:4px 0">${c.h} ${gzHtml(c.gz)}：${relHtml(c.gz, c.h)}</div>`).join('')}</details>${pred}${modeHtml(i)}` : ''}
     ${ev.filter(e => e.big).map(e => `<div class="bigev ${e.score < 0 ? 'bad' : 'good'}">${(BIG[e.cat] || [])[2] || '📌'} <b>${esc(e.cat)}</b> <span class="c${lvl(e.score)}">${e.score ? scTxt(e.score) : ''}</span>${e.prec !== 'd' ? `<span class="hint">（只知${e.prec === 'm' ? '月份' : '年份'}）</span>` : ''}${e.note ? ' ' + esc(e.note) : ''} <button class="btn sm" data-bigdel="${e.id}">刪</button></div>`).join('')}
     <button class="btn sm" data-bigadd="${d}" style="margin:6px 0">📌 呢日有人生大事？</button>
     <div class="rate"><b>記低呢日</b> <span class="hint">撳星即存；冇乜特別就撳「平」；再撳同一粒清除</span>${rows}</div></div>`;
@@ -524,7 +575,8 @@ document.addEventListener('click', async e => {
   if (e.target.matches('[data-bigbg]')) { bigForm = null; render(); return; }
   const t = e.target.closest('button,[data-day],a[data-bigall]'); if (!t) return;
   const ds = t.dataset;
-  if (ds.bigadd != null) { bigForm = { day: ds.bigadd || '', prec: 'd', type: '', score: null, note: '' }; render(); }
+  if (ds.hl) { if (S.pred && S.hl === ds.hl) S.pred = false; else { S.pred = true; S.hl = ds.hl; } saveUi(); render(); }
+  else if (ds.bigadd != null) { bigForm = { day: ds.bigadd || '', prec: 'd', type: '', score: null, note: '' }; render(); }
   else if ('bigall' in ds) { e.preventDefault(); keepBig(); bigForm.cat = null; render(); }
   else if (ds.bigcat) { bigForm = { day: S.sel, prec: 'd', type: '', score: null, note: '', cat: ds.bigcat }; render(); }
   else if (ds.bigtype || ds.bigv != null) {
@@ -586,7 +638,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.matches('[data-noteof]')) { const c = t.dataset.noteof, e = D.events.find(x => x.day === S.sel && x.cat === c); if (await setRating(S.sel, c, e ? e.score : null, t.value)) { toast('備註已存'); if (!t.value.trim()) openNote = null; render(); } }
-  else if (t.matches('[data-pred]')) { S.pred = t.checked; saveUi(); render(); }
+  else if (t.matches('[data-tj]')) { S.tj = t.value; saveUi(); recalc(); render(); }
   else if (t.id === 'pNoT') $('pT').disabled = t.checked;
   else if (t.matches('[data-auto]')) { await saveProfile({ auto_sync: t.checked }, true); }
   else if (t.matches('[data-import]') && t.files[0]) {

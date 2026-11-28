@@ -204,6 +204,72 @@
     cols.push({ h: '流日', gz: info.gz });
     return cols;
   }
-  const api = { JZ, nextGz, chartOf, flowOf, jinOf, gzYearOf, mingGong, GAN, ZHI, WX, ZWX, gi, zi, gw, zw, shishen, zss, pillarsOf, dayInfo, addDays, pageOf, daysOf, relations, features, stats, predict, ymdOf, solarOf, pad };
+  // ---------- 子平：格局、身強弱、喜忌、調候（簡化計法，只供參考） ----------
+  const CANG = { 子: '癸', 丑: '己癸辛', 寅: '甲丙戊', 卯: '乙', 辰: '戊乙癸', 巳: '丙戊庚', 午: '丁己', 未: '己丁乙', 申: '庚壬戊', 酉: '辛', 戌: '戊辛丁', 亥: '壬甲' };
+  const CW = [1, 0.5, 0.3];
+  // vdm：太極點（例如父親睇偏財），用嗰粒星做「日主」重新計強弱喜忌
+  function ziping(P, vdm) {
+    if (!P || !P[2]) return null;
+    const dm = vdm || P[2][0], E = gw(dm), items = [];
+    P.forEach((q, i) => {
+      if (!q) return;
+      if (i !== 2 || vdm) items.push({ c: q[0], w: 1, from: PN[i] + '干' });
+      [...CANG[q[1]]].forEach((c, k) => items.push({ c, w: CW[k] * (i === 1 ? 2.5 : 1), from: PN[i] + '支' }));
+    });
+    const by = [0, 0, 0, 0, 0]; items.forEach(x => by[gw(x.c)] += x.w);
+    const tot = by.reduce((a, b) => a + b, 0), sup = by[E] + by[(E + 4) % 5], ratio = sup / tot;
+    const strong = ratio >= 0.5;
+    // 格局：月支藏干透出天干（本氣優先），冇透就用本氣
+    const mz = P[1][1], stems = P.filter((q, i) => q && (i !== 2 || vdm)).map(q => q[0]);
+    const tou = [...CANG[mz]].find(c => stems.includes(c)) || CANG[mz][0];
+    let ss = shishen(dm, tou), ge = ss + '格';
+    if (ss === '比肩') ge = '建祿格'; else if (ss === '劫財') ge = gi(dm) % 2 === 0 ? '月刃格' : '建祿格';
+    const el = k => (E + k) % 5;
+    let xi, ji, why;
+    if (strong) {
+      const yin = by[el(4)], bi = by[E];
+      const yong = yin > bi ? el(2) : bi > yin * 1.5 ? el(3) : el(1);
+      xi = [yong, ...[el(1), el(2), el(3)].filter(x => x !== yong)]; ji = [E, el(4)];
+      why = `身強（幫身 ${Math.round(ratio * 100)}%）：喜洩耗剋，${yin > bi ? '印重用財破印' : bi > yin * 1.5 ? '比劫重用官殺制' : '用食傷洩秀'}`;
+    } else {
+      const kill = by[el(3)], cai = by[el(2)];
+      const yong = kill >= cai && kill >= by[el(1)] ? el(4) : E;
+      xi = [yong, yong === E ? el(4) : E]; ji = [el(1), el(2), el(3)];
+      why = `身弱（幫身 ${Math.round(ratio * 100)}%）：喜生扶，${yong === el(4) ? '官殺重用印化殺生身' : '財食重用比劫幫身'}`;
+    }
+    // 調候：冬月要火暖局，夏月要水潤局
+    let tiao = null;
+    if ('亥子丑'.includes(mz)) tiao = 1; else if ('巳午未'.includes(mz)) tiao = 4;
+    if (tiao != null) { ji = ji.filter(x => x !== tiao); if (!xi.includes(tiao)) xi.push(tiao); }
+    return { dm, E, ratio, strong, ge, tou, by, xi, ji, tiao, why };
+  }
+  // 子平睇日子：流日天干、地支（本氣）五行係喜就 +1，係忌就 −1；流月減半
+  function zpDay(info, zp) {
+    if (!zp) return null;
+    const sc = c => zp.xi.includes(c) ? 1 : zp.ji.includes(c) ? -1 : 0;
+    const parts = [['流日干', gw(info.gz[0]), 1], ['流日支', zw(info.gz[1]), 1], ['流月干', gw(info.mgz[0]), 0.5], ['流月支', zw(info.mgz[1]), 0.5]];
+    const v = parts.reduce((a, [, e, w]) => a + sc(e) * w, 0);
+    return { v, parts: parts.map(([h, e, w]) => ({ h, e, s: sc(e) })) };
+  }
+  // ---------- 盲派（簡化）：流日啟動原局幾多個字、粘住幾多個字 ----------
+  // 啟動：流日天干七殺剋原局天干；流日地支沖、刑、害原局地支。粘連：天干五合、地支六合、伏吟。
+  // pos：太極點只計呢啲位（例如 ['g1','z0']，g=天干 z=地支），冇就計晒
+  function mpDay(info, P, pos) {
+    if (!P) return null;
+    const g = info.gz[0], z = info.gz[1], on = [], stick = [], okG = i => !pos || pos.includes('g' + i), okZ = i => !pos || pos.includes('z' + i);
+    P.forEach((q, i) => {
+      if (!q) return; const p = PN[i];
+      if (okG(i) && kills(g, q[0])) on.push(`${g}剋${p}干${q[0]}`);
+      if (okZ(i) && pair(z, q[1], CHONG)) on.push(`${z}沖${p}支${q[1]}`);
+      else if (okZ(i) && z !== q[1] && pair(z, q[1], XING)) on.push(`${z}刑${p}支${q[1]}`);
+      if (okZ(i) && pair(z, q[1], HAI)) on.push(`${z}害${p}支${q[1]}`);
+      if (okG(i) && pair(g, q[0], GHE)) stick.push(`${g}${q[0]}合（${p}干）`);
+      if (okZ(i) && pair(z, q[1], LIUHE)) stick.push(`${z}${q[1]}合（${p}支）`);
+      if (okG(i) && g === q[0]) stick.push(`${g}伏吟${p}干`);
+      if (okZ(i) && z === q[1]) stick.push(`${z}伏吟${p}支`);
+    });
+    return { v: on.length - stick.length, on, stick };
+  }
+  const api = { ziping, zpDay, mpDay, CANG, nextGz, chartOf, flowOf, jinOf, gzYearOf, mingGong, GAN, ZHI, WX, ZWX, gi, zi, gw, zw, shishen, zss, pillarsOf, dayInfo, addDays, pageOf, daysOf, relations, features, stats, predict, ymdOf, solarOf, pad };
   if (typeof module !== 'undefined') module.exports = api; else root.BD = api;
 })(typeof window !== 'undefined' ? window : globalThis);
