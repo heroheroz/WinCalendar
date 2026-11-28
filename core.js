@@ -161,7 +161,8 @@
     const dys = yun.getDaYun(13).map(d => ({ gz: d.getGanZhi() || null, y0: d.getStartYear(), y1: d.getEndYear(), age: d.getStartAge(), xy: noT ? {} : Object.fromEntries(d.getXiaoYun().map(x => [x.getYear(), x.getGanZhi()])) }));
     const hid = [{ h: '胎元', gz: ec.getTaiYuan() }, { h: '胎息', gz: ec.getTaiXi() }];
     if (!noT) hid.push({ h: '命宮', gz: mingGong(lun, ec) }, { h: '身宮', gz: ec.getShenGong() });
-    return { P, dm: P[2][0], dys, hid, noT, startAge: yun.getStartYear(), sex: b.sex };
+    const by = JZ[((b.y - 4) % 60 + 60) % 60] === P[0] ? b.y : b.y - 1;   // 出生嘅干支年（立春換年）
+    return { P, dm: P[2][0], dys, hid, noT, startAge: yun.getStartYear(), sex: b.sex, by };
   }
   // 干支年（立春換年）
   const gzYearOf = info => { const y = info.year; return JZ[((y - 4) % 60 + 60) % 60] === info.ygz ? y : y - 1; };
@@ -189,9 +190,17 @@
     return out;
   }
   // 某一日盤上所有動態柱：大運、小運、流年、進氣流年、流月、進氣流月、流日
+  // 元運柱：每 60 年一柱，1924–1983 庚申，之後順排（同 blind8）；出生同睇緊嗰年唔同元運就排元運1、元運2…
+  const yper = Y => Math.floor((Y - 1924) / 60);
+  function yuanOf(by, Y) {
+    const pb = yper(by), pl = yper(Y), out = [];
+    for (let n = Math.min(pb, pl), i = 1; n <= Math.max(pb, pl); n++, i++) out.push({ h: pb === pl ? '元運' : '元運' + i, gz: JZ[((56 + n) % 60 + 60) % 60], yuan: true });
+    return out;
+  }
   function flowOf(ch, ymd) {
     const info = dayInfo(ymd), Y = gzYearOf(info), cols = [];
     if (ch) {
+      cols.push(...yuanOf(ch.by, Y));
       const dy = ch.dys.find(d => Y >= d.y0 && Y <= d.y1);
       if (dy && dy.gz) cols.push({ h: '大運', gz: dy.gz });
       if (dy && dy.xy[Y]) cols.push({ h: '小運', gz: dy.xy[Y] });
@@ -270,6 +279,6 @@
     });
     return { v: on.length - stick.length, on, stick };
   }
-  const api = { ziping, zpDay, mpDay, CANG, nextGz, chartOf, flowOf, jinOf, gzYearOf, mingGong, GAN, ZHI, WX, ZWX, gi, zi, gw, zw, shishen, zss, pillarsOf, dayInfo, addDays, pageOf, daysOf, relations, features, stats, predict, ymdOf, solarOf, pad };
+  const api = { yuanOf, ziping, zpDay, mpDay, CANG, nextGz, chartOf, flowOf, jinOf, gzYearOf, mingGong, GAN, ZHI, WX, ZWX, gi, zi, gw, zw, shishen, zss, pillarsOf, dayInfo, addDays, pageOf, daysOf, relations, features, stats, predict, ymdOf, solarOf, pad };
   if (typeof module !== 'undefined') module.exports = api; else root.BD = api;
 })(typeof window !== 'undefined' ? window : globalThis);
