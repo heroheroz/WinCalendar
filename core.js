@@ -119,11 +119,11 @@
     const m = new Map(), cache = {};
     events.forEach(e => {
       if (cat && e.cat !== cat) return;
-      if (!e.score) return;
+      if (e.score == null) return;   // 0 = 冇乜特別，都要計（係對照）
       const fs = cache[e.day] || (cache[e.day] = features(dayInfo(e.day), P));
       fs.forEach(k => {
         const s = m.get(k) || { k, n: 0, sum: 0, good: 0, bad: 0 };
-        s.n++; s.sum += e.score; if (e.score > 0) s.good++; else s.bad++;
+        s.n++; s.sum += e.score; if (e.score > 0) s.good++; else if (e.score < 0) s.bad++; else s.flat = (s.flat || 0) + 1;
         m.set(k, s);
       });
     });
