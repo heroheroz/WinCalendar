@@ -283,7 +283,7 @@ async function syncCase(quiet) {
   if (cid) r = await sb.from('cases').update({ name, input }).eq('id', cid).select('id').single();
   else {
     const md = (user.user_metadata || {});
-    r = await sb.from('cases').insert({ name, input, private: true, notes: '由盲派萬年曆日記（WinCalendar）同步嘅事件：' + location.origin + location.pathname, owner_name: (md.full_name || md.name || (user.email || '').split('@')[0] || '').slice(0, 60) || null }).select('id').single();
+    r = await sb.from('cases').insert({ name, input, private: true, tags: ['盲派日記'], notes: '由盲派萬年曆日記（WinCalendar）同步嘅事件：' + location.origin + location.pathname, owner_name: (md.full_name || md.name || (user.email || '').split('@')[0] || '').slice(0, 60) || null }).select('id').single();
   }
   if (r.error) { toast('同步失敗：' + r.error.message); return; }
   if (r.data.id !== D.profile.case_id) await saveProfile({ case_id: r.data.id }, true);
