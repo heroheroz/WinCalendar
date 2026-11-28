@@ -118,7 +118,7 @@
   function stats(events, P, cat) {
     const m = new Map(), cache = {};
     events.forEach(e => {
-      if (cat && e.cat !== cat) return;
+      if (cat && (typeof cat === 'function' ? !cat(e) : e.cat !== cat)) return;
       if (e.score == null) return;   // 0 = 冇乜特別，都要計（係對照）
       // 只知月份：淨計流月、流年；只知年份：淨計流年（唔計流日，免得拉歪）
       const ck = e.day + (e.prec || 'd');
