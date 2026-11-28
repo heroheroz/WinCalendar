@@ -317,7 +317,8 @@ function dayScore(i) {
   if (S.hl === 'mp') { const m = B.mpDay(i, P, TJI.pos); return m ? m.v : null; }
   return null;
 }
-const CAT_MAIN = ['整體', '財運', '事業', '感情', '健康'];
+// 「整體」唔對應任何十神／干支，所以唔再做每日範疇（舊記錄照計入合計）
+const CAT_MAIN = ['財運', '事業', '感情', '健康'];
 const CAT_LABEL = { 事業: '事業／學業' };
 const CAT_OPT = ['學業', '父母', '兄弟姊妹', '配偶', '子女', '朋友', '出行', '是非'];
 const CAT_ICON = { 整體: '🌤', 財運: '💰', 感情: '❤️', 健康: '💪', 事業: '💼', 學業: '📚', 父母: '👪', 兄弟姊妹: '🤝', 配偶: '💍', 子女: '👶', 朋友: '🍻', 出行: '✈️', 是非: '⚖️' };
@@ -710,7 +711,7 @@ function meView() {
     <label class="grow">子女數目 <input type="number" id="pKid" min="0" max="30" inputmode="numeric" placeholder="—" value="${b.kid ?? ''}"></label></div></details>
     <p class="hint">用香港時間（UTC+8）、西曆；晚子時（23:00 後）日柱唔換日。</p>
     <button class="btn pri" data-psave>儲存</button></div>
-    <div class="card"><h3>記錄範疇</h3><p class="hint">整體、財運、事業／學業、感情、健康一定有；想記多啲就揀埋：</p>
+    <div class="card"><h3>記錄範疇</h3><p class="hint">財運、事業／學業、感情、健康一定有；想記多啲就揀埋：</p>
     <div class="chips">${CAT_OPT.map(c => `<button class="chip" data-optcat="${c}" aria-pressed="${(pr.cats || []).includes(c)}">${CAT_ICON[c]} ${c}</button>`).join('')}</div></div>
     ${sync}
     <div class="card"><h3>帳號</h3>${login}</div>
