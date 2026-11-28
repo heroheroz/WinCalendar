@@ -104,6 +104,15 @@ textarea{min-height:64px;resize:vertical}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .sc[aria-pressed="true"].v-2{background:#b8392e;border-color:#b8392e;color:#fff}.sc[aria-pressed="true"].v-1{background:#e0897f;border-color:#e0897f;color:#222}
 .sc[aria-pressed="true"].v0{background:#8c9690;border-color:#8c9690;color:#fff}.sc[aria-pressed="true"].v1{background:#7cc595;border-color:#7cc595;color:#222}.sc[aria-pressed="true"].v2{background:#2b7a4b;border-color:#2b7a4b;color:#fff}
+/* 簡介 */
+.intro{max-width:560px;margin:0 auto;padding:8px 4px}
+.intro .kick{color:var(--accent);font-weight:700;letter-spacing:.1em;margin:18px 0 4px}
+.intro h2{font-family:var(--f-display);font-size:30px;line-height:1.3;margin:0 0 12px}
+.intro .lead{font-size:16px;line-height:1.75;color:var(--muted);margin:0 0 16px}
+.intro p{line-height:1.7;margin:4px 0 0}
+.step{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--soft)}.step:last-child{border:0}
+.sn{flex:0 0 30px;height:30px;border-radius:50%;background:var(--accent);color:var(--paper);display:grid;place-items:center}
+.btn.big{width:100%;padding:14px;font-size:17px;border-radius:14px;margin:8px 0 24px}
 /* 評分 */
 .rrow{padding:8px 0;border-bottom:1px solid var(--soft)}
 .rh{display:flex;align-items:center;gap:8px;font-weight:600}.rh>span:first-child{flex:1}
@@ -126,6 +135,7 @@ textarea{min-height:64px;resize:vertical}
 details>summary{cursor:pointer;font-weight:600;padding:6px 0}
 .gz{font-family:var(--f-display);font-weight:700}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--paper);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs[hidden]{display:none}
 nav.tabs button{flex:1;border:0;background:none;padding:9px 0 10px;font-size:13px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.tabs button b{font-size:20px;font-weight:400}
 nav.tabs button[aria-pressed="true"]{color:var(--accent);font-weight:700}
@@ -138,7 +148,7 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);font-weight:700}
 </style>
 </head>
 <body>
-<header><h1>📅 盲派萬年曆日記</h1><span class="theme" id="theme"><button data-th="light" title="日間">☀️</button><button data-th="dark" title="夜間">🌙</button><button data-th="pop" title="繽紛">🎨</button></span></header>
+<header><h1>📅 盲派萬年曆日記</h1><span class="theme" id="theme"><button data-intro title="簡介">ⓘ</button><button data-th="light" title="日間">☀️</button><button data-th="dark" title="夜間">🌙</button><button data-th="pop" title="繽紛">🎨</button></span></header>
 <main id="app"></main>
 <nav class="tabs" id="tabs">
   <button type="button" data-tab="cal"><b>▦</b>月曆</button>
@@ -167,12 +177,13 @@ const gzHtml = gz => gz ? `<span class="w${B.gw(gz[0])}">${gz[0]}</span><span cl
 // ---------- 狀態 ----------
 const LS = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const LSset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
-const S = Object.assign({ tab: 'cal', mode: 'j', pred: true, cat: '', theme: '' }, LS('wc-ui') || {});
+const S = Object.assign({ tab: 'cal', mode: 'j', pred: true, cat: '', theme: '', seen: false }, LS('wc-ui') || {});
+let showIntro = !S.seen;
 if (S.theme) document.documentElement.dataset.theme = S.theme;
 S.sel = today(); S.anchor = S.sel;
 let D = { profile: null, events: [] };       // profile: {name,birth,case_id,auto_sync}
 let user = null, sb = null, P = null, ST = null, openNote = null;
-const saveUi = () => LSset('wc-ui', { tab: S.tab, mode: S.mode, pred: S.pred, cat: S.cat, theme: S.theme });
+const saveUi = () => LSset('wc-ui', { tab: S.tab, mode: S.mode, pred: S.pred, cat: S.cat, theme: S.theme, seen: S.seen });
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 let CH = null;
 function recalc() { CH = D.profile && D.profile.birth ? B.chartOf(D.profile.birth) : null; P = CH ? CH.P : null; ST = B.stats(D.events, P, S.cat); }
@@ -275,7 +286,8 @@ async function syncCase(quiet) {
 function render() {
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === S.tab));
   document.querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === S.theme));
-  $('app').innerHTML = S.tab === 'cal' ? calView() : S.tab === 'stat' ? statView() : meView();
+  $('tabs').hidden = showIntro;
+  $('app').innerHTML = showIntro ? introView() : S.tab === 'cal' ? calView() : S.tab === 'stat' ? statView() : meView();
 }
 const evOf = ymd => D.events.filter(e => e.day === ymd);
 const avgCls = a => 's' + lvl(a);
@@ -353,6 +365,22 @@ function statView() {
     <div class="card"><h3 class="c-2">對你最不利（≥2次）</h3>${worst.length ? `<table class="st">${worst.map(x => statRow(x, 1)).join('')}</table>` : '<p class="hint">未夠數據</p>'}</div></div>
     <div class="card">${grp}<p class="hint">平均分＝出現呢個特徵嘅日子，你記低嘅事件平均分（壞 −5 至好 +5）。排「最有利／最不利」時用收縮平均（總分 ÷（次數+2）），次數少嘅會拉近 0，免得一兩件事就當規律。同一日多件事會每件都計。呢個係你自己記錄嘅統計，唔係老師嘅斷法。</p></div>`;
 }
+function introView() {
+  const st = (n, t, d) => `<div class="step"><b class="sn">${n}</b><div><b>${t}</b><p>${d}</p></div></div>`;
+  return `<div class="intro">
+    <p class="kick">盲派萬年曆日記</p>
+    <h2>你嘅命，<br>由你過嘅日子話事。</h2>
+    <p class="lead">子平、盲派、紫微、占星……幾千年嚟，各家各派都話自己最準。究竟邊一套啱你？答案唔喺書入面，喺你自己過嘅每一日。</p>
+    <div class="card">
+      ${st('1', '每日十秒，撳幾粒星', '財運、感情、健康，今日係好定壞？撳星就記低，唔使打字；想講發生咩事，先加句備註。')}
+      ${st('2', '用你自己嘅數據，搵出你嘅規律', '記得越耐睇得越清楚：邊個天干地支係你嘅貴人日，邊種刑沖合一遇到就出事。呢啲規律只屬於你，唔係同年同月出世嘅人都一樣。')}
+      ${st('3', '三種推算，同場對質', '<b>統計模式</b>淨係睇你自己嘅紀錄；<b>子平模式</b>睇格局、用神、喜忌、調候；<b>盲派模式</b>用隱姓先生嘅做功法。邊個模式估得最準，日子一路過，數據會話你知。')}
+    </div>
+    <div class="card"><b>點解要記？</b><p>人記得嘅，通常只係最好同最差嗰幾日；平平淡淡嗰啲日子，好快就唔記得。命理講得準唔準，靠印象係分唔出嘅，要日日寫低先知。記得越耐，嗰套推算估得啱定唔啱，就睇得越清楚。</p></div>
+    <div class="card"><b>🔒 你嘅紀錄只屬於你</b><p>登入之後資料加密傳輸，淨係你自己睇到；唔登入就只存喺你部手機。</p></div>
+    <p class="hint">命理同統計都只係參考：紀錄少嘅時候預測唔穩定，重要決定請自己判斷。</p>
+    <button class="btn pri big" data-start>開始記錄 →</button></div>`;
+}
 function meView() {
   const pr = D.profile || {}, b = pr.birth || {};
   const dv = b.y ? `${b.y}-${B.pad(b.m)}-${B.pad(b.d)}` : '', tv = b.y && !b.noT ? `${B.pad(b.h || 0)}:${B.pad(b.mi || 0)}` : '';
@@ -387,7 +415,9 @@ function meView() {
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,[data-day]'); if (!t) return;
   const ds = t.dataset;
-  if (ds.th) { S.theme = S.theme === ds.th ? '' : ds.th; if (S.theme) document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme; saveUi(); render(); }
+  if ('intro' in ds) { showIntro = true; render(); scrollTo(0, 0); }
+  else if ('start' in ds) { showIntro = false; S.seen = true; saveUi(); render(); scrollTo(0, 0); }
+  else if (ds.th) { S.theme = S.theme === ds.th ? '' : ds.th; if (S.theme) document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme; saveUi(); render(); }
   else if (ds.tab) { S.tab = ds.tab; saveUi(); render(); scrollTo(0, 0); }
   else if (ds.day) { S.sel = ds.day; openNote = null; render(); if (innerWidth < 760) document.querySelector('.two>.card:last-child').scrollIntoView({ behavior: 'smooth' }); }
   else if (ds.step) { const pg = B.pageOf(S.anchor, S.mode); S.anchor = ds.step > 0 ? B.addDays(pg.end, 1) : B.addDays(pg.start, -1); const np = B.pageOf(S.anchor, S.mode); S.sel = today() >= np.start && today() <= np.end ? today() : np.start; render(); }
