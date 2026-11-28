@@ -89,13 +89,14 @@ textarea{min-height:64px;resize:vertical}
 .kc .tk,.kc .cx{font-size:clamp(10px,1.7cqi,16px)}
 /* 格仔大細跟月曆闊度（cqi＝月曆闊度嘅 1%），手機同平板都填得滿 */
 .ktop{display:flex;justify-content:space-between;align-items:flex-start;width:100%;padding:0 3px;gap:2px}
-.ktop .kd{font-size:clamp(13px,2.6cqi,24px);font-weight:800;color:var(--ink);line-height:1.1}.ktop .kd small{font-size:.6em;font-weight:700;color:var(--muted);margin-right:1px}
-.ktop .kl{font-size:clamp(10px,1.9cqi,18px);font-weight:600;color:var(--muted);line-height:1.2;text-align:right;white-space:nowrap}
-.ktop .kl .kj{font-size:clamp(10px,1.9cqi,17px);padding:0 3px;margin:0}
+.ktop .kd{font-size:clamp(15px,3.6cqi,34px);font-weight:900;color:var(--ink);line-height:1.05}.ktop .kd small{font-size:.6em;font-weight:700;color:var(--muted);margin-right:1px}
+.ktop .kl{font-size:clamp(11px,2.5cqi,24px);font-weight:700;color:color-mix(in srgb,var(--ink) 72%,transparent);line-height:1.2;text-align:right;white-space:nowrap}
+.ktop .kl .kj{font-size:clamp(11px,2.4cqi,22px);padding:0 4px;margin:0}
 .ktop .kd{white-space:nowrap}
 /* 窄月曆（手機）：農曆排喺日子下面，唔好逼埋一行 */
 @container (max-width:520px){.ktop{flex-direction:column;align-items:center;padding:0}.ktop .kl{text-align:center}}
-.kwd{text-align:center;color:var(--muted);font-size:13px;padding:2px 0}
+.kwd{text-align:center;color:var(--ink);font-size:clamp(14px,2.6cqi,26px);font-weight:800;padding:4px 0;background:var(--soft);border-radius:8px}
+.kwd:first-child{color:var(--fire)}.kwd:nth-child(7){color:var(--water)}
 .kc{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:92px;padding:3px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;overflow:hidden}
 .kc.out{opacity:.35;cursor:default}
 .kc[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:-1px;background:var(--paper)}
