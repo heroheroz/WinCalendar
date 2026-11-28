@@ -80,7 +80,9 @@ textarea{min-height:64px;resize:vertical}
 .kc.tdy .kd{background:var(--accent);color:var(--paper);border-radius:8px;padding:0 5px}
 .kd{font-size:13px;color:var(--muted)}
 .kg{font-family:var(--f-display);font-weight:700;font-size:clamp(17px,4.6vw,26px);line-height:1.1}
-.kl{font-size:11px;color:var(--muted)}.kl b{font-weight:600}.kj{color:var(--accent)}
+.kl{font-size:11px;color:var(--muted)}.kl b{font-weight:600}
+.kj{display:inline-block;font-size:14px;font-weight:800;line-height:1.3;color:var(--accent);border:1.5px solid var(--accent);border-radius:6px;padding:0 4px;margin:1px 0}
+.kj.jie{color:var(--paper);background:var(--accent)}
 .ks{font-size:11.5px}
 .tk{font-size:10px;line-height:1.25;max-width:100%;border-radius:8px;padding:0 4px;background:color-mix(in srgb,var(--bad) 85%,transparent);color:#fff;margin-top:1px}
 .tk.he{background:color-mix(in srgb,var(--good) 85%,transparent)}
@@ -173,6 +175,8 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);font-weight:700}
 const B = window.BD, $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // 每日每個範疇一行：壞 5 粒（−5 至 −1）同好 5 粒星（+1 至 +5），撳即存；主要四個一定有，其他喺「我嘅盤」揀
+// 十二節（交節換月）同十二中氣分開顯示
+const JIE = ['立春', '驚蟄', '清明', '立夏', '芒種', '小暑', '立秋', '白露', '寒露', '立冬', '大雪', '小寒'];
 const CAT_MAIN = ['整體', '財運', '感情', '健康'];
 const CAT_OPT = ['事業', '學業', '父母', '兄弟姊妹', '配偶', '子女', '朋友', '出行', '是非'];
 const CAT_ICON = { 整體: '🌤', 財運: '💰', 感情: '❤️', 健康: '💪', 事業: '💼', 學業: '📚', 父母: '👪', 兄弟姊妹: '🤝', 配偶: '💍', 子女: '👶', 朋友: '🍻', 出行: '✈️', 是非: '⚖️' };
@@ -316,7 +320,7 @@ function calCard() {
     const sc = ev.filter(e => e.score);
     if (ev.length) { const a = sc.length ? sc.reduce((s, e) => s + e.score, 0) / sc.length : 0; mark = `<span class="evbar ${avgCls(a)}"></span><span class="evn ${avgCls(a)}">${ev.length}</span>`; }
     else if (S.pred && P && d >= t) { const p = B.predict(i, P, ST); if (p && Math.abs(p.v) >= 0.35) mark = `<span class="pr ${p.v > 0 ? 'c2' : 'c-2'}" title="統計預估">${p.v > 0 ? '▲' : '▼'}</span>`; }
-    const lab = i.jq ? `<b class="kj">${i.jq}</b>` : i.lday === 1 ? `<b>${i.lm}</b>` : i.ld;
+    const lab = i.jq ? `<b class="kj${JIE.includes(i.jq) ? ' jie' : ''}">${i.jq}</b>` : i.lday === 1 ? `<b>${i.lm}</b>` : i.ld;
     const rl = P ? B.relations(i.gz, '', P) : [], fx = rl.some(x => /剋沖/.test(x.f)) ? ' fx-kc' : rl.some(x => /天地合/.test(x.f)) ? ' fx-he' : '';
     cells.push(`<button type="button" class="kc e${B.gw(i.gz[0])}${fx}${d === t ? ' tdy' : ''}" aria-pressed="${d === S.sel}" data-day="${d}"><span class="kd">${i.day === 1 ? i.month + '月' : ''}${i.day}</span><span class="kg">${gzHtml(i.gz)}</span><span class="kl">${lab}</span>${dm ? `<span class="ks">${B.shishen(dm, i.gz[0])}</span>` : ''}${pillTags(i.gz)}${mark}</button>`);
   });
