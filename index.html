@@ -100,6 +100,7 @@ textarea{min-height:64px;resize:vertical}
 .kc.ckg{border:2px solid #e0a800;background-image:linear-gradient(160deg,rgba(255,215,64,.22),transparent 55%)}
 .tk{font-size:10px;line-height:1.25;max-width:100%;border-radius:8px;padding:0 4px;background:color-mix(in srgb,var(--bad) 85%,transparent);color:#fff;margin-top:1px}
 .tk.he{background:color-mix(in srgb,var(--good) 85%,transparent)}
+.tk.fy{background:color-mix(in srgb,var(--chuan) 85%,transparent)}.tk.fyl{background:none;color:var(--chuan);border:1.2px solid var(--chuan)}
 .evbar{position:absolute;left:0;right:0;bottom:0;height:7px}
 .evn{position:absolute;right:3px;top:2px;font-size:10px;font-weight:700;border-radius:7px;padding:0 4px;color:#fff}
 .pr{position:absolute;left:3px;top:2px;font-size:11px;opacity:.85}
@@ -453,7 +454,12 @@ const avgCls = a => 's' + lvl(a);
 function pillTags(gz) {
   if (!P) return '';
   const r = B.relations(gz, '', P), k = r.filter(x => x.k === 'kc' && /剋沖/.test(x.f)).map(x => x.f.slice(2, 3)), h = r.filter(x => /天地合/.test(x.f)).map(x => x.f.slice(3, 4));
-  return (k.length ? `<span class="tk">剋沖${k.join('')}</span>` : '') + (h.length ? `<span class="tk he">天地合${h.join('')}</span>` : '');
+  // 伏吟：成柱一樣（伏吟X）實色；淨係天干或者地支一樣（干伏X／支伏X）用框
+  const fz = r.filter(x => /^伏吟.柱$/.test(x.f)).map(x => x.f[2]), fg = r.filter(x => /^干伏吟.干$/.test(x.f)).map(x => x.f[3]), fzz = r.filter(x => /^支伏吟.支$/.test(x.f)).map(x => x.f[3]);
+  return (k.length ? `<span class="tk">剋沖${k.join('')}</span>` : '') + (h.length ? `<span class="tk he">天地合${h.join('')}</span>` : '')
+    + (fz.length ? `<span class="tk fy" title="流日同原局${fz.join('、')}柱伏吟">伏吟${fz.join('')}</span>` : '')
+    + (fg.length ? `<span class="tk fyl" title="流日天干同原局${fg.join('、')}干一樣">干伏${fg.join('')}</span>` : '')
+    + (fzz.length ? `<span class="tk fyl" title="流日地支同原局${fzz.join('、')}支一樣">支伏${fzz.join('')}</span>` : '');
 }
 function calCard() {
   const pg = B.pageOf(S.anchor, S.mode), days = B.daysOf(pg), t = today();
@@ -487,7 +493,7 @@ function calCard() {
     ${S.pred && S.hl === 'stat' ? gzStatHtml() : ''}
     <div class="kcal">${'日一二三四五六'.split('').map(w => `<div class="kwd">${w}</div>`).join('')}${cells.join('')}</div>
     ${S.pred && S.hl === 'stat' ? `<div class="gstat">${bigComboHtml()}</div>` : ''}
-    ${P ? '<div class="legend"><span>🐎 驛馬到／動</span><span>🌸 桃花到／動</span><span>✨ 天合地合</span><span>⚡ 天剋地沖</span><span>魁罡／坐辰戌</span></div>' : ''}
+    ${P ? '<div class="legend"><span>🐎 驛馬到／動</span><span>🌸 桃花到／動</span><span>✨ 天合地合</span><span>⚡ 天剋地沖</span><span style="color:var(--chuan)">伏吟＝成柱一樣，干伏／支伏＝天干／地支一樣</span><span>魁罡／坐辰戌</span></div>' : ''}
     ${P ? '' : '<p class="hint">去「我嘅盤」填出生資料，月曆就會顯示十神、剋沖／天地合，同埋統計你自己嘅好壞日。</p>'}</div>`;
   return cal;
 }
