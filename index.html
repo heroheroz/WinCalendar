@@ -166,6 +166,9 @@ textarea{min-height:64px;resize:vertical}
 .al-r6{display:grid;grid-template-columns:repeat(3,1fr)}.al-r6>div:nth-child(n+4){border-top:1px dotted var(--ink)}.al-r6>div:nth-child(4){border-left:0}
 @keyframes alIn{from{transform:translateX(30px) rotate(1deg);opacity:0}to{transform:none;opacity:1}}@keyframes alBack{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
 .al-in{animation:alIn .35s ease-out}.al-back{animation:alBack .35s ease-out}
+/* 格仔入面每個範疇嘅分數 */
+.kr{display:flex;gap:0;justify-content:center;flex-wrap:nowrap;margin:1px 0;width:100%}.kr>span{display:flex;flex-direction:column;align-items:center;line-height:1;flex:0 1 25%;min-width:0}
+.kr i{font-style:normal;font-size:9.5px}.kr b{font-size:9.5px;font-weight:800;letter-spacing:-.4px}
 /* 用家標記：好干支綠框、壞干支紅框 */
 .kc.mg{border:3px solid var(--good)}.kc.mb{border:3px solid var(--bad)}.kc.mgb{border:3px solid;border-color:var(--good) var(--good) var(--bad) var(--bad)}
 .gs{cursor:pointer;font:inherit;color:inherit}.gs.mk-g{border:2.5px solid var(--good)}.gs.mk-b{border:2.5px solid var(--bad)}.gs .mkl{font-weight:700;font-size:9.5px}
@@ -460,14 +463,16 @@ function calCard() {
     const i = B.dayInfo(d), ev = evOf(d);
     let mark = '';
     const sc = ev.filter(e => e.score != null);
-    if (ev.length) { const a = sc.length ? sc.reduce((s, e) => s + e.score, 0) / sc.length : 0; mark = `<span class="evbar ${avgCls(a)}"></span><span class="evn ${avgCls(a)}">${ev.length}</span>`; }
+    // 記咗分嘅範疇：圖案喺上、分數喺下，排喺日子下面
+    const rated = myCats().map(c => ev.find(e => e.cat === c && e.score != null)).filter(Boolean);
+    if (rated.length) mark = `<span class="kr">${rated.map(e => `<span title="${CAT_LABEL[e.cat] || e.cat}"><i>${CAT_ICON[e.cat] || ''}</i><b class="c${lvl(e.score)}">${e.score}</b></span>`).join('')}</span>`;
     const lab = i.jq ? `<b class="kj${JIE.includes(i.jq) ? ' jie' : ''}">${i.jq}</b>` : i.lday === 1 ? `<b>${i.lm}</b>` : i.ld;
     const rl = P ? B.relations(i.gz, '', P) : [], fx = rl.some(x => /剋沖/.test(x.f)) ? ' fx-kc' : rl.some(x => /天地合/.test(x.f)) ? ' fx-he' : '';
     const mkc = dayMark(i.gz);
     const dsc = S.pred ? dayScore(i) : null, th = S.hl === 'stat' ? 0.35 : 0, hl = dsc == null ? '' : dsc > th ? ' hlg' : dsc < -th ? ' hlb' : '';
     const sts = starsOf(i.gz), icl = ev.filter(x => x.big).map(x => ({ ic: (BIG[x.cat] || [])[2] || '📌', t: x.cat })).concat(sts.map(x => ({ ic: x.ic, t: x.t }))).concat(fx === ' fx-kc' ? [{ ic: '⚡', t: '天剋地沖' }] : fx === ' fx-he' ? [{ ic: '✨', t: '天合地合' }] : []);
     const ics = icl.length ? `<span class="ics" title="${icl.map(x => x.t).join('、')}">${icl.map(x => x.ic).join('')}</span>` : '';
-    cells.push(`<button type="button" class="kc e${B.gw(i.gz[0])}${fx}${hl}${mkc}${sts.map(x => ' s' + x.k).join('')}${KUIGANG.includes(i.gz) ? ' ckg' : /[辰戌]/.test(i.gz[1]) ? ' ccx' : ''}${d === t ? ' tdy' : ''}" aria-pressed="${d === S.sel}" data-day="${d}"><span class="kd">${i.day === 1 ? i.month + '月' : ''}${i.day}</span><span class="kg">${gzHtml(i.gz)}</span><span class="kl">${lab}</span>${cxTag(i.gz)}${dm ? `<span class="ks">${B.shishen(dm, i.gz[0])}</span>` : ''}${pillTags(i.gz)}${ics}${mark}</button>`);
+    cells.push(`<button type="button" class="kc e${B.gw(i.gz[0])}${fx}${hl}${mkc}${sts.map(x => ' s' + x.k).join('')}${KUIGANG.includes(i.gz) ? ' ckg' : /[辰戌]/.test(i.gz[1]) ? ' ccx' : ''}${d === t ? ' tdy' : ''}" aria-pressed="${d === S.sel}" data-day="${d}"><span class="kd">${i.day === 1 ? i.month + '月' : ''}${i.day}</span>${mark}<span class="kg">${gzHtml(i.gz)}</span><span class="kl">${lab}</span>${cxTag(i.gz)}${dm ? `<span class="ks">${B.shishen(dm, i.gz[0])}</span>` : ''}${pillTags(i.gz)}${ics}</button>`);
   });
   while (cells.length % 7) cells.push('<div class="kc out"></div>');
   const cal = `<div class="card"><div class="kym"><button class="btn sm" data-step="-1" aria-label="上一版">◀</button><span class="t"><span class="tt">${esc(pg.title)}</span><span class="tp">${(() => { const ds = days.map(B.dayInfo), ys = [...new Set(ds.map(x => x.ygz))], ms = [...new Set(ds.map(x => x.mgz))];
