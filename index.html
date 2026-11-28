@@ -457,6 +457,7 @@ function calCard() {
       return `<span>${ys.map(gzHtml).join('／')}<small>年</small></span><span>${ms.map(gzHtml).join('／')}<small>月</small></span>`; })()}</span><span>${(() => { const f = B.dayInfo(pg.start); return cxTag(f.ygz).replace('>魁罡<', '>年魁罡<').replace('>坐辰戌<', '>年坐辰戌<') + cxTag(f.mgz).replace('>魁罡<', '>月魁罡<').replace('>坐辰戌<', '>月坐辰戌<'); })()}</span></span><button class="btn sm" data-step="1" aria-label="下一版">▶</button></div>
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="row"><button class="btn sm" data-mode="j" aria-pressed="${S.mode === 'j'}">節月</button><button class="btn sm" data-mode="g" aria-pressed="${S.mode === 'g'}">西曆月</button></span>
     <span class="row"><button class="btn sm" data-today>今日</button></span></div>
+    ${!P ? `<div class="row hlbar"><span class="hint">好壞日：</span>${Object.values(HL).map(n => `<button class="btn sm" data-needbirth>${n}</button>`).join('')}<span class="hint">（要先填出生資料）</span></div>` : ''}
     ${P ? `<div class="row hlbar"><span class="hint">好壞日：</span>${Object.entries(HL).map(([k, n]) => `<button class="btn sm" data-hl="${k}" aria-pressed="${S.pred && S.hl === k}">${n}</button>`).join('')}
       <select data-tj aria-label="太極點" style="width:auto;padding:4px 8px">${Object.keys(TJ).map(k => `<option value="${k}"${S.tj === k ? ' selected' : ''}>太極：${TJ[k][0]}</option>`).join('')}</select></div>
       ${S.pred ? `<div class="hint" style="margin:-2px 0 6px">${S.hl === 'stat' ? '綠底＝你記錄入面同類日子偏好，紅底＝偏差（要記多啲先準）' : S.hl === 'zp' ? `子平：${esc(ZP.ge)}，${esc(ZP.why)}；喜${ZP.xi.map(x => B.WX[x]).join('')}、忌${ZP.ji.map(x => B.WX[x]).join('')}${ZP.tiao != null ? `（調候用${B.WX[ZP.tiao]}）` : ''}。綠底＝流日五行係喜，紅底＝係忌` : '盲派（簡化）：綠底＝流日啟動得多（做到功），紅底＝粘住多（做唔到功）'}${TJI.note ? '。' + esc(TJI.note) : ''}</div>` : ''}` : ''}
@@ -648,6 +649,7 @@ document.addEventListener('click', async e => {
   if (ds.dstep) { const o = $('app').querySelector('.al'); S.sel = B.addDays(S.sel, +ds.dstep); S.anchor = S.sel; render(); const n = $('app').querySelector('.al'); if (n) { n.classList.add(+ds.dstep > 0 ? 'al-in' : 'al-back'); } }
   else if ('dtoday' in ds) { S.sel = S.anchor = today(); render(); }
   else if (ds.goday) { S.sel = S.anchor = ds.goday; S.tab = 'cal'; saveUi(); render(); scrollTo(0, 0); }
+  else if ('needbirth' in ds) { toast('先去「我嘅盤」填出生日期，統計、子平、盲派先計到'); S.tab = 'me'; saveUi(); render(); scrollTo(0, 0); }
   else if (ds.hl) { if (S.pred && S.hl === ds.hl) S.pred = false; else { S.pred = true; S.hl = ds.hl; } saveUi(); render(); }
   else if (ds.bigadd != null) { bigForm = { day: ds.bigadd || '', prec: 'd', type: '', score: null, note: '' }; render(); }
   else if ('bigall' in ds) { e.preventDefault(); keepBig(); bigForm.cat = null; render(); }
