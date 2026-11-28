@@ -86,7 +86,7 @@ textarea{min-height:64px;resize:vertical}
 .kym .t{flex:1;text-align:center;font-weight:600;font-size:15px}
 .kcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .kwd{text-align:center;color:var(--muted);font-size:13px;padding:2px 0}
-.kc{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:92px;padding:4px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;overflow:hidden}
+.kc{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:92px;padding:4px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;overflow:hidden}
 .kc.out{opacity:.35;cursor:default}
 .kc[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:-1px;background:var(--paper)}
 .kc.tdy .kd{background:var(--accent);color:var(--paper);border-radius:8px;padding:0 5px}
@@ -174,7 +174,7 @@ textarea{min-height:64px;resize:vertical}
 @keyframes alIn{from{transform:translateX(30px) rotate(1deg);opacity:0}to{transform:none;opacity:1}}@keyframes alBack{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
 .al-in{animation:alIn .35s ease-out}.al-back{animation:alBack .35s ease-out}
 /* 格仔入面每個範疇嘅分數 */
-.kr{display:flex;gap:0;justify-content:center;flex-wrap:nowrap;margin:1px 0;width:100%}.kr>span{display:flex;flex-direction:column;align-items:center;line-height:1;flex:0 1 25%;min-width:0}
+.kr{display:flex;gap:0;justify-content:center;flex-wrap:nowrap;margin:auto 0 0;padding-top:3px;width:100%}.kr>span{display:flex;flex-direction:column;align-items:center;line-height:1;flex:0 1 25%;min-width:0}
 .kr i{font-style:normal;font-size:9.5px}.kr b{font-size:9.5px;font-weight:800;letter-spacing:-.4px}
 /* 用家標記：好干支綠框、壞干支紅框 */
 .kc.mg{border:3px solid var(--good)}.kc.mb{border:3px solid var(--bad)}.kc.mgb{border:3px solid;border-color:var(--good) var(--good) var(--bad) var(--bad)}
@@ -487,7 +487,7 @@ function calCard() {
     const dsc = S.pred ? dayScore(i) : null, th = S.hl === 'stat' ? 0.35 : 0, hl = dsc == null ? '' : dsc > th ? ' hlg' : dsc < -th ? ' hlb' : '';
     const sts = starsOf(i.gz), icl = ev.filter(x => x.big).map(x => ({ ic: (BIG[x.cat] || [])[2] || '📌', t: x.cat })).concat(sts.map(x => ({ ic: x.ic, t: x.t }))).concat(fx === ' fx-kc' ? [{ ic: '⚡', t: '天剋地沖' }] : fx === ' fx-he' ? [{ ic: '✨', t: '天合地合' }] : []).concat(fyFull ? [{ ic: '🔁', t: '伏吟（成柱）' }] : fyPart ? [{ ic: '🔂', t: '干或支伏吟' }] : []);
     const ics = icl.length ? `<span class="ics" title="${icl.map(x => x.t).join('、')}">${icl.map(x => x.ic).join('')}</span>` : '';
-    cells.push(`<button type="button" class="kc e${B.gw(i.gz[0])}${fx}${fyc}${hl}${mkc}${sts.map(x => ' s' + x.k).join('')}${KUIGANG.includes(i.gz) ? ' ckg' : /[辰戌]/.test(i.gz[1]) ? ' ccx' : ''}${d === t ? ' tdy' : ''}" aria-pressed="${d === S.sel}" data-day="${d}"><span class="kd">${i.day === 1 ? i.month + '月' : ''}${i.day}</span>${mark}<span class="kg">${dm ? (() => { const a = B.shishen(dm, i.gz[0]), b = B.zss(dm, i.gz[1]); return `<span class="kgc" title="${i.gz[0]} ${a}"><span class="w${B.gw(i.gz[0])}">${i.gz[0]}</span><small>${SS1[a]}</small></span><span class="kgc" title="${i.gz[1]} ${b}（本氣）"><span class="w${B.zw(i.gz[1])}">${i.gz[1]}</span><small>${SS1[b]}</small></span>`; })() : gzHtml(i.gz)}</span><span class="kl">${lab}</span>${cxTag(i.gz)}${pillTags(i.gz)}${ics}</button>`);
+    cells.push(`<button type="button" class="kc e${B.gw(i.gz[0])}${fx}${fyc}${hl}${mkc}${sts.map(x => ' s' + x.k).join('')}${KUIGANG.includes(i.gz) ? ' ckg' : /[辰戌]/.test(i.gz[1]) ? ' ccx' : ''}${d === t ? ' tdy' : ''}" aria-pressed="${d === S.sel}" data-day="${d}"><span class="kd">${i.day === 1 ? i.month + '月' : ''}${i.day}</span><span class="kg">${dm ? (() => { const a = B.shishen(dm, i.gz[0]), b = B.zss(dm, i.gz[1]); return `<span class="kgc" title="${i.gz[0]} ${a}"><span class="w${B.gw(i.gz[0])}">${i.gz[0]}</span><small>${SS1[a]}</small></span><span class="kgc" title="${i.gz[1]} ${b}（本氣）"><span class="w${B.zw(i.gz[1])}">${i.gz[1]}</span><small>${SS1[b]}</small></span>`; })() : gzHtml(i.gz)}</span><span class="kl">${lab}</span>${cxTag(i.gz)}${pillTags(i.gz)}${ics}${mark}</button>`);
   });
   while (cells.length % 7) cells.push('<div class="kc out"></div>');
   const cal = `<div class="card"><div class="kym"><button class="btn sm" data-step="-1" aria-label="上一版">◀</button><span class="t"><span class="tt">${esc(pg.title)}</span><span class="tp">${(() => { const ds = days.map(B.dayInfo), ys = [...new Set(ds.map(x => x.ygz))], ms = [...new Set(ds.map(x => x.mgz))];
