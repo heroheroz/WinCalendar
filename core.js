@@ -27,12 +27,12 @@
   const ymdOf = s => `${s.getYear()}-${pad(s.getMonth())}-${pad(s.getDay())}`;
   const solarOf = ymd => { const [y, m, d] = ymd.split('-').map(Number); return Solar.fromYmd(y, m, d); };
 
-  // 原局四柱（子時按晚子時換日，同 blind8 預設一樣：sect 2）
+  // 原局四柱（同 blind8 預設一樣：sect 1，23:00 後當第二日）
   function pillarsOf(b) {
     if (!b || !b.y) return null;
     const noT = !!b.noT;
     const s = Solar.fromYmdHms(b.y, b.m, b.d, noT ? 12 : (b.h || 0), noT ? 0 : (b.mi || 0), 0);
-    const ec = s.getLunar().getEightChar(); ec.setSect(2);
+    const ec = s.getLunar().getEightChar(); ec.setSect(1);
     return [ec.getYear(), ec.getMonth(), ec.getDay(), noT ? null : ec.getTime()];
   }
 
@@ -118,15 +118,16 @@
   function stats(events, P, cat) {
     const m = new Map(), cache = {};
     events.forEach(e => {
-      if (cat && !(e.cats || []).includes(cat)) return;
+      if (cat && e.cat !== cat) return;
+      if (!e.score) return;
       const fs = cache[e.day] || (cache[e.day] = features(dayInfo(e.day), P));
       fs.forEach(k => {
         const s = m.get(k) || { k, n: 0, sum: 0, good: 0, bad: 0 };
-        s.n++; s.sum += e.score; if (e.score > 0) s.good++; if (e.score < 0) s.bad++;
+        s.n++; s.sum += e.score; if (e.score > 0) s.good++; else s.bad++;
         m.set(k, s);
       });
     });
-    m.forEach(s => { s.avg = s.sum / s.n; s.eff = s.sum / (s.n + 2); });
+    m.forEach(s => { s.avg = s.sum / s.n; s.eff = s.sum / (s.n + 2); });  // 收縮平均：次數少就拉近 0
     return m;
   }
   // 預估：呢日每個有 ≥2 次記錄嘅特徵，用收縮咗嘅平均（sum/(n+2)）再平均
@@ -137,6 +138,70 @@
     return { v: hits.reduce((a, s) => a + s.eff * s.n, 0) / w, hits: hits.sort((a, b) => Math.abs(b.eff) - Math.abs(a.eff)) };
   }
 
-  const api = { GAN, ZHI, WX, ZWX, gi, zi, gw, zw, shishen, zss, pillarsOf, dayInfo, addDays, pageOf, daysOf, relations, features, stats, predict, ymdOf, solarOf, pad };
+  const JZ = Array.from({ length: 60 }, (_, i) => GAN[i % 10] + ZHI[i % 12]);
+  const nextGz = (gz, n = 1) => JZ[(JZ.indexOf(gz) + n + 60) % 60];
+  // 命宮（同 blind8：月份預設用中氣計，出生喺本月中氣之後當下一個月）
+  function mingGong(lun, ec) {
+    const MZ = '寅卯辰巳午未申酉戌亥子丑'; let m = MZ.indexOf(ec.getMonthZhi()) + 1;
+    const jie = lun.getPrevJie(false).getSolar(), qi = lun.getPrevQi(false).getSolar();
+    if (jie.isBefore(qi)) m = m % 12 + 1;
+    const t = MZ.indexOf(ec.getTimeZhi()) + 1; let off = m + t; off = (off >= 14 ? 26 : 14) - off;
+    let g = (lun.getYearGanIndexExact() + 1) * 2 + off; while (g > 10) g -= 10;
+    return GAN[g - 1] + MZ[off - 1];
+  }
+  // 成個命盤：原局、三桓（胎元、胎息、身宮）、命宮、大運（連小運）
+  function chartOf(b) {
+    if (!b || !b.y) return null;
+    const noT = !!b.noT, sol = Solar.fromYmdHms(b.y, b.m, b.d, noT ? 12 : (b.h || 0), noT ? 0 : (b.mi || 0), 0);
+    const lun = sol.getLunar(), ec = lun.getEightChar(); ec.setSect(1);
+    const P = [ec.getYear(), ec.getMonth(), ec.getDay(), noT ? null : ec.getTime()];
+    const yun = ec.getYun(b.sex === 0 ? 0 : 1, 1);
+    const dys = yun.getDaYun(13).map(d => ({ gz: d.getGanZhi() || null, y0: d.getStartYear(), y1: d.getEndYear(), age: d.getStartAge(), xy: noT ? {} : Object.fromEntries(d.getXiaoYun().map(x => [x.getYear(), x.getGanZhi()])) }));
+    const hid = [{ h: '胎元', gz: ec.getTaiYuan() }, { h: '胎息', gz: ec.getTaiXi() }];
+    if (!noT) hid.push({ h: '命宮', gz: mingGong(lun, ec) }, { h: '身宮', gz: ec.getShenGong() });
+    return { P, dm: P[2][0], dys, hid, noT, startAge: yun.getStartYear(), sex: b.sex };
+  }
+  // 干支年（立春換年）
+  const gzYearOf = info => { const y = info.year; return JZ[((y - 4) % 60 + 60) % 60] === info.ygz ? y : y - 1; };
+  // 鋼佬流月進氣：由今個月中氣起，數到第一個日干同下個月月干一樣嘅日子，嗰日起至交節，下個月嘅月柱一齊計
+  // 鋼佬流年進氣：由冬至起，數到第一個日干同下一年年干一樣嘅日子，嗰日起至立春，下一年流年一齊計
+  const jinCache = {};
+  function jinOf(ymd) {
+    const info = dayInfo(ymd), out = {};
+    const lu = solarOf(ymd).getLunar(), qi = lu.getPrevQi(true), qd = ymdOf(qi.getSolar());
+    const pj = ymdOf(lu.getPrevJie(true).getSolar());
+    if (qd >= pj && qd <= ymd) {
+      const nm = nextGz(info.mgz), k = 'm' + qd;
+      if (!(k in jinCache)) { let d = qd; for (let i = 0; i < 12 && dayInfo(d).gz[0] !== nm[0]; i++) d = addDays(d, 1); jinCache[k] = d; }
+      if (ymd >= jinCache[k]) out.mo = { gz: nm, from: jinCache[k] };
+    }
+    if ('子丑'.includes(info.mgz[1])) {
+      const gy = gzYearOf(info), k = 'y' + gy;
+      if (!(k in jinCache)) {
+        let dz = null; for (let d = `${gy}-12-19`; d <= `${gy}-12-24`; d = addDays(d, 1)) if (dayInfo(d).jq === '冬至') dz = d;
+        const ny = nextGz(info.ygz); let d = dz; for (let i = 0; i < 12 && dayInfo(d).gz[0] !== ny[0]; i++) d = addDays(d, 1);
+        jinCache[k] = d;
+      }
+      if (ymd >= jinCache[k]) out.yr = { gz: nextGz(info.ygz), from: jinCache[k] };
+    }
+    return out;
+  }
+  // 某一日盤上所有動態柱：大運、小運、流年、進氣流年、流月、進氣流月、流日
+  function flowOf(ch, ymd) {
+    const info = dayInfo(ymd), Y = gzYearOf(info), cols = [];
+    if (ch) {
+      const dy = ch.dys.find(d => Y >= d.y0 && Y <= d.y1);
+      if (dy && dy.gz) cols.push({ h: '大運', gz: dy.gz });
+      if (dy && dy.xy[Y]) cols.push({ h: '小運', gz: dy.xy[Y] });
+    }
+    const j = jinOf(ymd);
+    cols.push({ h: '流年', gz: info.ygz });
+    if (j.yr) cols.push({ h: '進氣流年', gz: j.yr.gz, jin: j.yr.from });
+    cols.push({ h: '流月', gz: info.mgz });
+    if (j.mo) cols.push({ h: '進氣流月', gz: j.mo.gz, jin: j.mo.from });
+    cols.push({ h: '流日', gz: info.gz });
+    return cols;
+  }
+  const api = { JZ, nextGz, chartOf, flowOf, jinOf, gzYearOf, mingGong, GAN, ZHI, WX, ZWX, gi, zi, gw, zw, shishen, zss, pillarsOf, dayInfo, addDays, pageOf, daysOf, relations, features, stats, predict, ymdOf, solarOf, pad };
   if (typeof module !== 'undefined') module.exports = api; else root.BD = api;
 })(typeof window !== 'undefined' ? window : globalThis);
