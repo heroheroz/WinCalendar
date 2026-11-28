@@ -668,6 +668,8 @@ function modeHtml(i) {
   }
   return '';
 }
+// 元運係盲派嘅柱：淨係盲派模式先顯示
+const flowCols = d => B.flowOf(CH, d).filter(c => !c.yuan || (S.pred && S.hl === 'mp'));
 function dayView() {
   const d = S.sel, i = B.dayInfo(d), dm = P && P[2][0], ev = evOf(d);
   const pil = (h, gz, jin) => `<div class="pil${jin ? ' jin' : ''}" ${jin ? `title="鋼佬進氣：${jin} 起入氣"` : ''}><div class="h">${h}</div><div class="g">${gzHtml(gz)}</div>${cxTag(gz)}${dm ? `<div class="s">${B.shishen(dm, gz[0])}／${B.zss(dm, gz[1])}</div>` : ''}</div>`;
@@ -686,12 +688,12 @@ function dayView() {
       ${open ? `<input type="text" class="rn" data-noteof="${c}" maxlength="300" placeholder="${c}：發生咩事？" value="${esc(e.note || '')}">` : ''}</div>`;
   }).join('');
   return `<div class="card"><h3>${i.year}年${i.month}月${i.day}日（${'日一二三四五六'[i.week]}）<span class="hint"> 農曆${i.lm}${i.ld}${i.jq ? ' · ' + i.jq : ''}</span></h3>
-    <div class="pils">${B.flowOf(CH, d).map(c => pil(c.h, c.gz, c.jin)).join('')}</div>
+    <div class="pils">${flowCols(d).map(c => pil(c.h, c.gz, c.jin)).join('')}</div>
     ${P ? (() => { const r = B.relations(i.gz, '', P), sp = starsOf(i.gz).map(x => `${x.ic} ${x.d}`).concat(r.filter(x => /剋沖|天地合/.test(x.f)).map(x => (/剋沖/.test(x.f) ? '⚡ ' : '✨ ') + x.t.replace(/^/, '流日'))); return sp.length ? `<div class="spd">${sp.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''; })() : ''}
     ${P ? (() => { const cg = [...B.CANG[i.gz[1]]].map(c => `<b class="w${B.gw(c)}">${c}</b>${B.shishen(dm, c)}`).join('、'), kk = B.xunkong(i.gz), hitK = P.map((q, n) => q && kk.includes(q[1]) ? '年月日時'[n] + '支' + q[1] : '').filter(Boolean), myK = B.xunkong(P[2]);
       const f = B.flowOf(CH, d), dy = (f.find(c => c.h === '大運') || {}).gz, ln = (f.find(c => c.h === '流年') || {}).gz, tr = B.triads(i.gz[1], P.filter(Boolean).map(q => q[1]).join('') + (dy || ' ')[1] + (ln || ' ')[1]);
       return `<p class="hint" style="margin:4px 0">流日地支${i.gz[1]}藏干：${cg}<br>空亡：你日柱旬空 <b>${myK}</b>${myK.includes(i.gz[1]) ? `，<b class="c-2">流日${i.gz[1]}落空亡</b>` : ''}；流日旬空 ${kk}${hitK.length ? `，原局${hitK.join('、')}被空` : ''}${tr.length ? `<br>成局：${tr.map(x => esc(x.t)).join('、')}（流日加入原局／大運／流年湊齊）` : ''}${i.jq ? `<br>${i.jq}交節：${i.jqT}（香港時間；交節前仲係上個月）` : ''}</p>`; })() : ''}
-    ${P ? `<div style="margin:6px 0"><b>流日同原局：</b>${relHtml(i.gz, '流日')}</div><details><summary>其他柱同原局（大運、流年、流月、進氣…）</summary>${B.flowOf(CH, d).filter(c => c.h !== '流日').map(c => `<div style="margin:4px 0">${c.h} ${gzHtml(c.gz)}：${relHtml(c.gz, c.h)}</div>`).join('')}</details>${pred}${modeHtml(i)}` : ''}
+    ${P ? `<div style="margin:6px 0"><b>流日同原局：</b>${relHtml(i.gz, '流日')}</div><details><summary>其他柱同原局（大運、流年、流月、進氣…）</summary>${flowCols(d).filter(c => c.h !== '流日').map(c => `<div style="margin:4px 0">${c.h} ${gzHtml(c.gz)}：${relHtml(c.gz, c.h)}</div>`).join('')}</details>${pred}${modeHtml(i)}` : ''}
     ${ev.filter(e => e.big).map(e => `<div class="bigev ${e.score < 0 ? 'bad' : 'good'}">${(BIG[e.cat] || [])[2] || '📌'} <b>${esc(e.cat)}</b> <span class="c${lvl(e.score)}">${e.score ? scTxt(e.score) : ''}</span>${e.prec !== 'd' ? `<span class="hint">（只知${e.prec === 'm' ? '月份' : '年份'}）</span>` : ''}${e.note ? ' ' + esc(e.note) : ''} <button class="btn sm" data-bigdel="${e.id}">刪</button></div>`).join('')}
     <button class="btn sm" data-bigadd="${d}" style="margin:6px 0">📌 呢日有人生大事？</button>
     <div class="rate"><b>記低呢日</b> <span class="hint">撳星即存；冇乜特別就撳「平」；再撳同一粒清除</span>${rows}</div></div>`;
