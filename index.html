@@ -442,7 +442,7 @@ function caseInput(old) {
 }
 let syncT = null;
 // 預設自動同步：登入咗又有出生資料，就自動建立／更新八字網站嘅私人命例（標籤「盲派日記」，唔會用嚟做計法測試）
-function autoSync() { if (user && D.profile && D.profile.birth && D.profile.auto_sync !== false) { clearTimeout(syncT); syncT = setTimeout(() => syncCase(true), 1500); } }
+function autoSync() { if (user && D.profile && D.profile.birth) { clearTimeout(syncT); syncT = setTimeout(() => syncCase(true), 1500); } }
 async function syncCase(quiet) {
   if (!user) return toast('要先登入先可以同步去八字網站');
   if (!D.profile || !D.profile.birth) return toast('請先填出生資料');
@@ -730,11 +730,7 @@ function meView() {
     : `<p class="hint">用返八字網站（blind8）同一個帳號登入，資料會跨裝置同步，仲可以同步事件去八字網站嘅命例。未登入都用得，資料只存喺呢部機。</p>
       ${[['google', 'Google'], ['facebook', 'Facebook'], ['discord', 'Discord']].map(([p, n]) => `<button class="btn lgbtn" data-oauth="${p}">用 ${n} 登入</button>`).join('')}
       <details><summary>用電郵登入</summary><input type="email" id="lgE" placeholder="電郵" autocomplete="email" style="margin:4px 0"><input type="password" id="lgP" placeholder="密碼" autocomplete="current-password" style="margin:4px 0"><div class="row"><button class="btn pri" data-elogin>登入</button><button class="btn" data-esignup>註冊</button></div></details>`;
-  const sync = user && P ? `<div class="card"><h3>🔗 八字網站命例</h3>
-      <p>${pr.auto_sync === false ? '⏸ 自動同步已暫停' : pr.case_id ? `✅ 已自動同步${D.lastSync ? `（${D.lastSync.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' })}）` : ''}` : '⏳ 同步緊…'}</p>
-      <p class="hint">你嘅出生資料同所有事件會自動寫入八字網站一個<b>私人命例</b>（淨係你同管理員睇到），標籤「盲派日記」，<b>唔會用嚟做計法測試</b>。喺八字網站自己加嘅事件會保留；想公開可以喺八字網站轉。</p>
-      <div class="row">${pr.case_id ? `<a class="btn" href="${BLIND8}?case=${esc(pr.case_id)}" target="_blank" rel="noopener">喺八字網站打開 ↗</a>` : ''}<button class="btn sm" data-sync>立即同步</button></div>
-      <label class="row" style="margin-top:8px"><input type="checkbox" data-auto ${pr.auto_sync !== false ? 'checked' : ''}> 自動同步（建議保持開啟）</label></div>` : '';
+  const sync = '';   // 同步去八字網站命例：全自動、唔使用家揀，所以唔再顯示
   const bigs = D.events.filter(e => e.big).sort((a, b) => a.day < b.day ? 1 : -1);
   const bigCard = `<div class="card"><h3>📌 人生大事</h3><p class="hint">諗返你人生特別好或者特別差嘅日子，例如做手術、出意外、親人有事、結婚、生仔、升職、升學、移民。呢啲日子最有參考價值，加得越多，統計越快準。唔記得確實日子，揀「只知月份」或者「只知年份」都得。</p>
     <button class="btn pri" data-bigadd="">＋ 加人生大事</button>
@@ -835,7 +831,6 @@ document.addEventListener('change', async e => {
   else if (t.matches('[data-pick]') && t.value) { S.sel = S.anchor = t.value; render(); }
   else if (t.matches('[data-tj]')) { S.tj = t.value; saveUi(); recalc(); render(); }
   else if (t.id === 'pNoT') $('pT').disabled = t.checked;
-  else if (t.matches('[data-auto]')) { await saveProfile({ auto_sync: t.checked }, true); if (t.checked) autoSync(); render(); }
   else if (t.matches('[data-import]') && t.files[0]) {
     try {
       const x = JSON.parse(await t.files[0].text()), evs = (x.events || []).filter(v => /^\d{4}-\d\d-\d\d$/.test(v.day) && (v.score == null || (v.score >= -5 && v.score <= 5)));
