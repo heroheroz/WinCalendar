@@ -150,6 +150,8 @@ textarea{min-height:64px;resize:vertical}
 .mid{width:1px;height:22px;background:var(--line);margin:0 4px}
 .rt{flex:1;min-width:0;height:36px;border:0;background:var(--bg);border-radius:8px;font-size:18px;color:var(--line);cursor:pointer;padding:0}
 .rt.bd.on{color:var(--bad)}.rt.gd.on{color:#e7b416}
+.rt.big{font-size:17px;filter:grayscale(1) opacity(.35)}.rt.big.on{filter:none}
+.bg{border:0;background:none;font-size:13px;font-weight:700;cursor:pointer;padding:2px 7px;border-radius:8px;color:var(--accent);border:1.5px solid var(--accent)}
 .rt.nt{flex:1.4;font-size:14px;font-weight:700;margin:0 3px;border:1.5px solid var(--line)}.rt.nt.on{color:var(--paper);background:var(--muted);border-color:var(--muted)}
 .rn{margin-top:6px;font-size:14px}
 /* 統計 */
@@ -214,12 +216,12 @@ function starsOf(gz) {
   });
   return out;
 }
-// 人生大事：類型、預設分數、屬邊個範疇（統計篩選用）
+// 人生大事：類型、預設分數（超過日常五星，用 ±6 至 ±10）、屬邊個範疇（統計篩選用）
 const BIG = {
-  手術: [-4, '健康', '🏥'], 意外: [-4, '健康', '🚑'], 患重病: [-4, '健康', '🤒'], 親人過身: [-5, '家人', '🕯'], 親人有事: [-3, '家人', '😟'],
-  失業: [-3, '事業', '📉'], 破財: [-3, '財運', '💸'], 官非: [-4, '是非', '⚖️'], 分手離婚: [-4, '感情', '💔'],
-  結婚: [4, '感情', '💒'], 拍拖: [3, '感情', '💞'], 生仔: [4, '家人', '👶'], 升職: [3, '事業', '📈'], 新工作: [2, '事業', '💼'], 加人工: [2, '事業', '💰'],
-  升學: [3, '事業', '🎓'], 考試合格: [2, '事業', '📝'], 移民: [2, '出行', '✈️'], 買樓: [3, '財運', '🏠'], 發財: [4, '財運', '🤑']
+  手術: [-8, '健康', '🏥'], 意外: [-8, '健康', '🚑'], 患重病: [-8, '健康', '🤒'], 親人過身: [-10, '家人', '🕯'], 親人有事: [-6, '家人', '😟'],
+  失業: [-7, '事業', '📉'], 破財: [-7, '財運', '💸'], 官非: [-8, '是非', '⚖️'], 分手離婚: [-8, '感情', '💔'],
+  結婚: [9, '感情', '💒'], 拍拖: [6, '感情', '💞'], 生仔: [9, '家人', '👶'], 升職: [7, '事業', '📈'], 新工作: [6, '事業', '💼'], 加人工: [6, '事業', '💰'],
+  升學: [7, '事業', '🎓'], 考試合格: [6, '事業', '📝'], 移民: [6, '出行', '✈️'], 買樓: [7, '財運', '🏠'], 發財: [9, '財運', '🤑']
 };
 const BIG_BAD = Object.keys(BIG).filter(k => BIG[k][0] < 0), BIG_GOOD = Object.keys(BIG).filter(k => BIG[k][0] > 0);
 const catOf = e => BIG[e.cat] ? BIG[e.cat][1] : e.cat;
@@ -370,7 +372,7 @@ function calCard() {
     else if (S.pred && P && d >= t) { const p = B.predict(i, P, ST); if (p && Math.abs(p.v) >= 0.35) mark = `<span class="pr ${p.v > 0 ? 'c2' : 'c-2'}" title="統計預估">${p.v > 0 ? '▲' : '▼'}</span>`; }
     const lab = i.jq ? `<b class="kj${JIE.includes(i.jq) ? ' jie' : ''}">${i.jq}</b>` : i.lday === 1 ? `<b>${i.lm}</b>` : i.ld;
     const rl = P ? B.relations(i.gz, '', P) : [], fx = rl.some(x => /剋沖/.test(x.f)) ? ' fx-kc' : rl.some(x => /天地合/.test(x.f)) ? ' fx-he' : '';
-    const sts = starsOf(i.gz), icl = sts.map(x => ({ ic: x.ic, t: x.t })).concat(fx === ' fx-kc' ? [{ ic: '⚡', t: '天剋地沖' }] : fx === ' fx-he' ? [{ ic: '✨', t: '天合地合' }] : []);
+    const sts = starsOf(i.gz), icl = ev.filter(x => x.big).map(x => ({ ic: (BIG[x.cat] || [])[2] || '📌', t: x.cat })).concat(sts.map(x => ({ ic: x.ic, t: x.t }))).concat(fx === ' fx-kc' ? [{ ic: '⚡', t: '天剋地沖' }] : fx === ' fx-he' ? [{ ic: '✨', t: '天合地合' }] : []);
     const ics = icl.length ? `<span class="ics" title="${icl.map(x => x.t).join('、')}">${icl.map(x => x.ic).join('')}</span>` : '';
     cells.push(`<button type="button" class="kc e${B.gw(i.gz[0])}${fx}${sts.map(x => ' s' + x.k).join('')}${KUIGANG.includes(i.gz) ? ' ckg' : /[辰戌]/.test(i.gz[1]) ? ' ccx' : ''}${d === t ? ' tdy' : ''}" aria-pressed="${d === S.sel}" data-day="${d}"><span class="kd">${i.day === 1 ? i.month + '月' : ''}${i.day}</span><span class="kg">${gzHtml(i.gz)}</span><span class="kl">${lab}</span>${cxTag(i.gz)}${dm ? `<span class="ks">${B.shishen(dm, i.gz[0])}</span>` : ''}${pillTags(i.gz)}${ics}${mark}</button>`);
   });
@@ -412,7 +414,7 @@ function dayView() {
     const e = ev.find(x => x.cat === c) || {}, v = e.score ?? null, open = openNote === c || !!e.note;
     const bad = [5, 4, 3, 2, 1].map(k => `<button type="button" class="rt bd${v <= -k ? ' on' : ''}" data-rate="${c}" data-v="${-k}" aria-label="${c}壞${k}">●</button>`).join('');
     const good = [1, 2, 3, 4, 5].map(k => `<button type="button" class="rt gd${v >= k ? ' on' : ''}" data-rate="${c}" data-v="${k}" aria-label="${c}好${k}">★</button>`).join('');
-    return `<div class="rrow"><div class="rh"><span>${CAT_ICON[c] || ''} ${CAT_LABEL[c] || c}</span><span class="rv c${lvl(v)}">${v ? scTxt(v) : v === 0 ? '冇乜特別' : ''}</span><button type="button" class="nb${e.note ? ' has' : ''}" data-note="${c}" aria-label="${c}備註">📝</button></div>
+    return `<div class="rrow"><div class="rh"><span>${CAT_ICON[c] || ''} ${CAT_LABEL[c] || c}</span><span class="rv c${lvl(v)}">${v ? scTxt(v) : v === 0 ? '冇乜特別' : ''}</span><button type="button" class="bg" data-bigcat="${c}" title="超過五星嘅大事，例如結婚、升職、手術">＋大事</button><button type="button" class="nb${e.note ? ' has' : ''}" data-note="${c}" aria-label="${c}備註">📝</button></div>
       <div class="rs"><span class="rl">壞</span>${bad}<button type="button" class="rt nt${v === 0 ? ' on' : ''}" data-rate="${c}" data-v="0" aria-label="${c}冇乜特別">平</button>${good}<span class="rl">好</span></div>
       ${open ? `<input type="text" class="rn" data-noteof="${c}" maxlength="300" placeholder="${c}：發生咩事？" value="${esc(e.note || '')}">` : ''}</div>`;
   }).join('');
@@ -450,14 +452,15 @@ function statView() {
 }
 function bigFormView() {
   const f = bigForm, chip = k => `<button type="button" class="chip${BIG[k][0] < 0 ? ' cbad' : ' cgood'}" data-bigtype="${k}" aria-pressed="${f.type === k}">${BIG[k][2]} ${k}</button>`;
-  const v = f.score ?? 0;
+  const v = f.score ?? 0, inCat = k => !f.cat || f.cat === '整體' || BIG[k][1] === f.cat;
   return `<div class="modal" data-bigbg><div class="sheet"><h3>📌 加人生大事</h3>
     <div class="row"><input type="date" id="bgD" class="grow" value="${f.day || ''}" max="${today()}"><select id="bgP" class="grow" style="width:auto"><option value="d"${f.prec === 'd' ? ' selected' : ''}>確實日子</option><option value="m"${f.prec === 'm' ? ' selected' : ''}>只知月份</option><option value="y"${f.prec === 'y' ? ' selected' : ''}>只知年份</option></select></div>
-    <p class="hint" style="margin:8px 0 4px">壞事</p><div class="chips">${BIG_BAD.map(chip).join('')}</div>
-    <p class="hint" style="margin:8px 0 4px">好事</p><div class="chips">${BIG_GOOD.map(chip).join('')}</div>
+    ${f.cat && f.cat !== '整體' ? `<p class="hint" style="margin:8px 0 0">${CAT_LABEL[f.cat] || f.cat}嘅大事 · <a href="#" data-bigall>睇晒所有類型</a></p>` : ''}
+    <p class="hint" style="margin:8px 0 4px">壞事</p><div class="chips">${BIG_BAD.filter(inCat).map(chip).join('') || '<span class="hint">—</span>'}</div>
+    <p class="hint" style="margin:8px 0 4px">好事</p><div class="chips">${BIG_GOOD.filter(inCat).map(chip).join('') || '<span class="hint">—</span>'}</div>
     <input type="text" id="bgT" maxlength="10" placeholder="或者自己打類型（10 字內）" value="${f.type && !BIG[f.type] ? esc(f.type) : ''}" style="margin-top:8px">
-    <p class="hint" style="margin:8px 0 4px">有幾好／幾差？${f.type ? '（已按類型預設，可以改）' : ''}</p>
-    <div class="rs">${[5, 4, 3, 2, 1].map(k => `<button type="button" class="rt bd${v <= -k ? ' on' : ''}" data-bigv="${-k}">●</button>`).join('')}<span class="mid"></span>${[1, 2, 3, 4, 5].map(k => `<button type="button" class="rt gd${v >= k ? ' on' : ''}" data-bigv="${k}">★</button>`).join('')}</div>
+    <p class="hint" style="margin:8px 0 4px">有幾大件事？大事超過日常五星，算 6 至 10 分${f.type ? '（已按類型預設，可以改）' : ''}<b class="c${lvl(v)}" style="float:right">${v ? (v > 0 ? '好' : '壞') + Math.abs(v) : ''}</b></p>
+    <div class="rs">${[10, 9, 8, 7, 6].map(k => `<button type="button" class="rt bd big${v <= -k ? ' on' : ''}" data-bigv="${-k}" aria-label="壞${k}">💥</button>`).join('')}<span class="mid"></span>${[6, 7, 8, 9, 10].map(k => `<button type="button" class="rt gd big${v >= k ? ' on' : ''}" data-bigv="${k}" aria-label="好${k}">🌟</button>`).join('')}</div>
     <input type="text" id="bgN" maxlength="300" placeholder="備註（例如：膽石手術、阿爺過身）" value="${esc(f.note || '')}" style="margin-top:8px">
     <div class="row" style="margin-top:10px"><button class="btn pri" data-bigsave>儲存</button><button class="btn" data-bigclose>取消</button></div></div></div>`;
 }
@@ -519,9 +522,11 @@ function meView() {
 // ---------- 撳嘢 ----------
 document.addEventListener('click', async e => {
   if (e.target.matches('[data-bigbg]')) { bigForm = null; render(); return; }
-  const t = e.target.closest('button,[data-day]'); if (!t) return;
+  const t = e.target.closest('button,[data-day],a[data-bigall]'); if (!t) return;
   const ds = t.dataset;
   if (ds.bigadd != null) { bigForm = { day: ds.bigadd || '', prec: 'd', type: '', score: null, note: '' }; render(); }
+  else if ('bigall' in ds) { e.preventDefault(); keepBig(); bigForm.cat = null; render(); }
+  else if (ds.bigcat) { bigForm = { day: S.sel, prec: 'd', type: '', score: null, note: '', cat: ds.bigcat }; render(); }
   else if (ds.bigtype || ds.bigv != null) {
     keepBig();
     if (ds.bigtype) { bigForm.type = ds.bigtype; bigForm.score = BIG[ds.bigtype][0]; } else bigForm.score = +ds.bigv;
