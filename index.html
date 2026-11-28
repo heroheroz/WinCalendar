@@ -391,6 +391,7 @@ async function loadAll() {
   }
   D.events.sort((a, b) => a.day < b.day ? -1 : 1);
   recalc(); render(); tearOnOpen();
+  autoSync();
 }
 async function saveProfile(pr, quiet) {
   pr = Object.assign({}, D.profile || {}, pr);
@@ -440,21 +441,24 @@ function caseInput(old) {
   }, b.sib != null ? { sib: b.sib } : {}, b.kid != null ? { kid: b.kid } : {}, b.rank != null ? { rank: b.rank } : {});
 }
 let syncT = null;
-function autoSync() { if (user && D.profile && D.profile.case_id && D.profile.auto_sync !== false) { clearTimeout(syncT); syncT = setTimeout(() => syncCase(true), 1500); } }
+// 預設自動同步：登入咗又有出生資料，就自動建立／更新八字網站嘅私人命例（標籤「盲派日記」，唔會用嚟做計法測試）
+function autoSync() { if (user && D.profile && D.profile.birth && D.profile.auto_sync !== false) { clearTimeout(syncT); syncT = setTimeout(() => syncCase(true), 1500); } }
 async function syncCase(quiet) {
   if (!user) return toast('要先登入先可以同步去八字網站');
   if (!D.profile || !D.profile.birth) return toast('請先填出生資料');
   let cid = D.profile.case_id, old = null;
-  if (cid) { const r = await sb.from('cases').select('id,input').eq('id', cid).maybeSingle(); if (r.data) old = r.data.input; else cid = null; }
+  let tags = ['盲派日記'];
+  if (cid) { const r = await sb.from('cases').select('id,input,tags').eq('id', cid).maybeSingle(); if (r.data) { old = r.data.input; tags = [...new Set((r.data.tags || []).concat('盲派日記'))]; } else cid = null; }
   const input = caseInput(old), name = (D.profile.name || '我的日記').slice(0, 60);
   let r;
-  if (cid) r = await sb.from('cases').update({ name, input }).eq('id', cid).select('id').single();
+  if (cid) r = await sb.from('cases').update({ name, input, tags }).eq('id', cid).select('id').single();
   else {
     const md = (user.user_metadata || {});
     r = await sb.from('cases').insert({ name, input, private: true, tags: ['盲派日記'], notes: '由盲派萬年曆日記（WinCalendar）同步嘅事件：' + location.origin + location.pathname, owner_name: (md.full_name || md.name || (user.email || '').split('@')[0] || '').slice(0, 60) || null }).select('id').single();
   }
   if (r.error) { toast('同步失敗：' + r.error.message); return; }
   if (r.data.id !== D.profile.case_id) await saveProfile({ case_id: r.data.id }, true);
+  D.lastSync = new Date();
   if (!quiet) toast(`已同步 ${D.events.length} 項事件去八字網站（私人命例）`);
   if (S.tab === 'me') render();
 }
@@ -726,10 +730,11 @@ function meView() {
     : `<p class="hint">用返八字網站（blind8）同一個帳號登入，資料會跨裝置同步，仲可以同步事件去八字網站嘅命例。未登入都用得，資料只存喺呢部機。</p>
       ${[['google', 'Google'], ['facebook', 'Facebook'], ['discord', 'Discord']].map(([p, n]) => `<button class="btn lgbtn" data-oauth="${p}">用 ${n} 登入</button>`).join('')}
       <details><summary>用電郵登入</summary><input type="email" id="lgE" placeholder="電郵" autocomplete="email" style="margin:4px 0"><input type="password" id="lgP" placeholder="密碼" autocomplete="current-password" style="margin:4px 0"><div class="row"><button class="btn pri" data-elogin>登入</button><button class="btn" data-esignup>註冊</button></div></details>`;
-  const sync = user && P ? `<div class="card"><h3>🔗 同步去八字網站命例</h3>
-      <p class="hint">將你嘅出生資料同所有事件（日期、好壞、類別、內容）寫入八字網站一個<b>私人命例</b>，淨係你同管理員睇到，可以喺八字網站轉公開。喺八字網站自己加嘅事件會保留。</p>
-      <div class="row"><button class="btn pri" data-sync>${pr.case_id ? '立即同步' : '建立命例並同步'}</button>${pr.case_id ? `<a class="btn" href="${BLIND8}?case=${esc(pr.case_id)}" target="_blank" rel="noopener">喺八字網站打開 ↗</a>` : ''}</div>
-      ${pr.case_id ? `<label class="row" style="margin-top:8px"><input type="checkbox" data-auto ${pr.auto_sync !== false ? 'checked' : ''}> 每次加／改／刪事件自動同步</label>` : ''}</div>` : '';
+  const sync = user && P ? `<div class="card"><h3>🔗 八字網站命例</h3>
+      <p>${pr.auto_sync === false ? '⏸ 自動同步已暫停' : pr.case_id ? `✅ 已自動同步${D.lastSync ? `（${D.lastSync.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' })}）` : ''}` : '⏳ 同步緊…'}</p>
+      <p class="hint">你嘅出生資料同所有事件會自動寫入八字網站一個<b>私人命例</b>（淨係你同管理員睇到），標籤「盲派日記」，<b>唔會用嚟做計法測試</b>。喺八字網站自己加嘅事件會保留；想公開可以喺八字網站轉。</p>
+      <div class="row">${pr.case_id ? `<a class="btn" href="${BLIND8}?case=${esc(pr.case_id)}" target="_blank" rel="noopener">喺八字網站打開 ↗</a>` : ''}<button class="btn sm" data-sync>立即同步</button></div>
+      <label class="row" style="margin-top:8px"><input type="checkbox" data-auto ${pr.auto_sync !== false ? 'checked' : ''}> 自動同步（建議保持開啟）</label></div>` : '';
   const bigs = D.events.filter(e => e.big).sort((a, b) => a.day < b.day ? 1 : -1);
   const bigCard = `<div class="card"><h3>📌 人生大事</h3><p class="hint">諗返你人生特別好或者特別差嘅日子，例如做手術、出意外、親人有事、結婚、生仔、升職、升學、移民。呢啲日子最有參考價值，加得越多，統計越快準。唔記得確實日子，揀「只知月份」或者「只知年份」都得。</p>
     <button class="btn pri" data-bigadd="">＋ 加人生大事</button>
@@ -830,7 +835,7 @@ document.addEventListener('change', async e => {
   else if (t.matches('[data-pick]') && t.value) { S.sel = S.anchor = t.value; render(); }
   else if (t.matches('[data-tj]')) { S.tj = t.value; saveUi(); recalc(); render(); }
   else if (t.id === 'pNoT') $('pT').disabled = t.checked;
-  else if (t.matches('[data-auto]')) { await saveProfile({ auto_sync: t.checked }, true); }
+  else if (t.matches('[data-auto]')) { await saveProfile({ auto_sync: t.checked }, true); if (t.checked) autoSync(); render(); }
   else if (t.matches('[data-import]') && t.files[0]) {
     try {
       const x = JSON.parse(await t.files[0].text()), evs = (x.events || []).filter(v => /^\d{4}-\d\d-\d\d$/.test(v.day) && (v.score == null || (v.score >= -5 && v.score <= 5)));
