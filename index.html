@@ -277,11 +277,15 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);font-weight:700}
   <button type="button" data-tab="stat"><b>📊</b>統計</button>
   <button type="button" data-tab="me"><b>☯</b>我嘅盤</button>
 </nav>
-<script src="lunar-1.7.7.js"></script>
-<script src="engine.js"></script>
-<script src="core.js"></script>
-<script src="s2t.js"></script>
-<script src="config.js"></script>
+<script>
+// 出錯時顯示提示同「重新載入」掣（多數係瀏覽器用緊舊檔案）
+window.addEventListener('error', e => { const d = document.getElementById('app'); if (d && !document.getElementById('errbar')) d.insertAdjacentHTML('afterbegin', `<div id="errbar" class="card" style="border-color:var(--bad)"><b>載入出錯</b>：${String(e.message || e).replace(/[<>&]/g, '')}<br><button class="btn pri" onclick="location.reload(true)">重新載入</button> <span class="hint">如果仍然出錯，請截圖畀我哋。</span></div>`); });
+</script>
+<script src="lunar-1.7.7.js?v=202611290240"></script>
+<script src="engine.js?v=202611290240"></script>
+<script src="core.js?v=202611290240"></script>
+<script src="s2t.js?v=202611290240"></script>
+<script src="config.js?v=202611290240"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
