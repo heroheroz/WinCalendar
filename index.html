@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>盲派萬年曆日記</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1c2421">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="盲派萬年曆：記低每日發生嘅事，統計邊啲天干地支、十神、刑沖合對你好定唔好。">
+<style>
+:root{
+  --bg:#eef0ec; --paper:#fbfcfa; --ink:#1c2420; --muted:#5d6a63; --line:#d5dbd5; --soft:#e4e9e4;
+  --accent:#34477e; --accent-soft:#dfe4f2; --sel:#fff4cf;
+  --wood:#25803a; --fire:#cc3527; --earth:#8f5f1f; --metal:#a27d00; --water:#1d5bb3;
+  --good:#2b7a4b; --bad:#b8392e; --warn:#a46a00; --chuan:#7b4aa8;
+  --f-display:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --f-body:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#141a18; --paper:#1c2421; --ink:#e7ece8; --muted:#9aa8a0; --line:#33403b; --soft:#25302c;
+  --accent:#9db0ee; --accent-soft:#2a3352; --sel:#3d3618;
+  --wood:#63c977; --fire:#ff6f61; --earth:#d6a25a; --metal:#e9c84f; --water:#62a6ff;
+  --good:#6fd39a; --bad:#ff7d72; --warn:#f0b54a; --chuan:#c79bf0; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);-webkit-text-size-adjust:100%}
+button,select,input,textarea{font:inherit;color:inherit}
+.w0{color:var(--wood)}.w1{color:var(--fire)}.w2{color:var(--earth)}.w3{color:var(--metal)}.w4{color:var(--water)}
+header{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+header h1{font-family:var(--f-display);font-size:19px;margin:0;flex:1}
+header .who{font-size:13px;color:var(--muted);max-width:45vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{max-width:980px;margin:0 auto;padding:12px 12px 96px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:16px}
+.hint{color:var(--muted);font-size:13px}
+.btn{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px 12px;cursor:pointer}
+.btn.pri{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+select,input[type=text],input[type=date],input[type=time],input[type=email],input[type=password],textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;width:100%}
+textarea{min-height:64px;resize:vertical}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:0 0 auto}
+.grow{flex:1 1 140px!important}
+/* 月曆 */
+.kym{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.kym .t{flex:1;text-align:center;font-weight:600;font-size:15px}
+.kcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.kwd{text-align:center;color:var(--muted);font-size:13px;padding:2px 0}
+.kc{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:92px;padding:4px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;overflow:hidden}
+.kc.out{opacity:.35;cursor:default}
+.kc[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:-1px;background:var(--paper)}
+.kc.tdy .kd{background:var(--accent);color:var(--paper);border-radius:8px;padding:0 5px}
+.kd{font-size:13px;color:var(--muted)}
+.kg{font-family:var(--f-display);font-weight:700;font-size:clamp(17px,4.6vw,26px);line-height:1.1}
+.kl{font-size:11px;color:var(--muted)}.kl b{font-weight:600}.kj{color:var(--accent)}
+.ks{font-size:11.5px}
+.tk{font-size:10px;white-space:nowrap;max-width:100%;overflow:hidden;border-radius:8px;padding:0 4px;background:color-mix(in srgb,var(--bad) 85%,transparent);color:#fff;margin-top:1px}
+.tk.he{background:color-mix(in srgb,var(--good) 85%,transparent)}
+.evbar{position:absolute;left:0;right:0;bottom:0;height:7px}
+.evn{position:absolute;right:3px;top:2px;font-size:10px;font-weight:700;border-radius:7px;padding:0 4px;color:#fff}
+.pr{position:absolute;left:3px;top:2px;font-size:11px;opacity:.85}
+.s-2{background:#b8392e}.s-1{background:#e0897f}.s0{background:#8c9690}.s1{background:#7cc595}.s2{background:#2b7a4b}
+.c-2{color:#b8392e}.c-1{color:#d0675c}.c0{color:var(--muted)}.c1{color:#4fa871}.c2{color:#2b7a4b}
+@media (prefers-color-scheme: dark){.c-2{color:#ff7d72}.c2{color:#6fd39a}}
+/* 日子資料 */
+.pils{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.pil{border:1px solid var(--line);border-radius:10px;padding:4px 10px;text-align:center;background:var(--bg)}
+.pil .h{font-size:11px;color:var(--muted)}.pil .g{font-family:var(--f-display);font-weight:700;font-size:22px}.pil .s{font-size:11px}
+.rels{display:flex;flex-wrap:wrap;gap:5px;align-items:flex-start}
+.rel{font-size:12.5px;border-radius:8px;padding:2px 7px;border:1px solid var(--line)}
+.rel.kc{border-color:var(--bad);color:var(--bad)}.rel.he{border-color:var(--good);color:var(--good)}.rel.xh{border-color:var(--warn);color:var(--warn)}.rel.fy{border-color:var(--chuan);color:var(--chuan)}
+.ev{border-left:5px solid;padding:6px 8px;margin:6px 0;background:var(--bg);border-radius:6px;display:flex;gap:8px;align-items:flex-start}
+.ev .b{flex:1;white-space:pre-wrap;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:5px 11px;background:var(--bg);cursor:pointer;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.sc[aria-pressed="true"].v-2{background:#b8392e;border-color:#b8392e;color:#fff}.sc[aria-pressed="true"].v-1{background:#e0897f;border-color:#e0897f;color:#222}
+.sc[aria-pressed="true"].v0{background:#8c9690;border-color:#8c9690;color:#fff}.sc[aria-pressed="true"].v1{background:#7cc595;border-color:#7cc595;color:#222}.sc[aria-pressed="true"].v2{background:#2b7a4b;border-color:#2b7a4b;color:#fff}
+/* 統計 */
+.st{width:100%;border-collapse:collapse;font-size:14px}
+.st td{padding:5px 4px;border-bottom:1px solid var(--soft);vertical-align:middle}
+.st td.n{color:var(--muted);font-size:12px;text-align:right;white-space:nowrap}
+.st td.v{text-align:right;font-weight:700;width:46px}
+.bar{position:relative;height:10px;background:var(--soft);border-radius:5px;min-width:80px}
+.bar i{position:absolute;top:0;bottom:0;border-radius:5px}
+.bar:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid var(--muted)}
+details>summary{cursor:pointer;font-weight:600;padding:6px 0}
+.gz{font-family:var(--f-display);font-weight:700}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--paper);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;border:0;background:none;padding:9px 0 10px;font-size:13px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button b{font-size:20px;font-weight:400}
+nav.tabs button[aria-pressed="true"]{color:var(--accent);font-weight:700}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:10px;z-index:9;font-size:14px;max-width:90vw}
+.lgbtn{display:flex;align-items:center;gap:8px;justify-content:center;width:100%;margin:5px 0}
+.muted{color:var(--muted)}
+.big4{display:flex;gap:10px;justify-content:center;margin:6px 0}
+.big4 .pil .g{font-size:28px}
+@media (min-width:760px){.two{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;align-items:start}.kc{min-height:104px}}
+</style>
+</head>
+<body>
+<header><h1>📅 盲派萬年曆日記</h1><span class="who" id="who"></span></header>
+<main id="app"></main>
+<nav class="tabs" id="tabs">
+  <button type="button" data-tab="cal"><b>▦</b>月曆</button>
+  <button type="button" data-tab="stat"><b>📊</b>統計</button>
+  <button type="button" data-tab="me"><b>☯</b>我嘅盤</button>
+</nav>
+<script src="lunar-1.7.7.js"></script>
+<script src="core.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+'use strict';
+const B = window.BD, $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const CATS = ['財', '事業', '感情', '健康', '家人', '學業', '人際', '出行', '是非', '其他'];
+const SCORE = { '-2': '大凶', '-1': '凶', '0': '平', '1': '吉', '2': '大吉' };
+const SCOL = { '-2': '#b8392e', '-1': '#e0897f', '0': '#8c9690', '1': '#7cc595', '2': '#2b7a4b' };
+const BLIND8 = 'https://heroheroz.github.io/blind8/';
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${B.pad(d.getMonth() + 1)}-${B.pad(d.getDate())}`; };
+const gzHtml = gz => gz ? `<span class="w${B.gw(gz[0])}">${gz[0]}</span><span class="w${B.zw(gz[1])}">${gz[1]}</span>` : '—';
+
+// ---------- 狀態 ----------
+const LS = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const LSset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+const S = Object.assign({ tab: 'cal', mode: 'j', pred: true, cat: '' }, LS('wc-ui') || {});
+S.sel = today(); S.anchor = S.sel;
+let D = { profile: null, events: [] };       // profile: {name,birth,case_id,auto_sync}
+let user = null, sb = null, P = null, ST = null, editing = null, draft = { score: null, cats: [] };
+const saveUi = () => LSset('wc-ui', { tab: S.tab, mode: S.mode, pred: S.pred, cat: S.cat });
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+function recalc() { P = D.profile && D.profile.birth ? B.pillarsOf(D.profile.birth) : null; ST = B.stats(D.events, P, S.cat); }
+
+// ---------- 資料（登入用 Supabase，未登入存本機） ----------
+const cloudOk = window.WC_CLOUD && window.WC_CLOUD.url && window.supabase;
+if (cloudOk) sb = window.supabase.createClient(WC_CLOUD.url, WC_CLOUD.key, { auth: { persistSession: true, detectSessionInUrl: true, storageKey: 'wc-auth' } });
+const localLoad = () => { const x = LS('wc-data'); if (x) D = { profile: x.profile || null, events: x.events || [] }; };
+const localSave = () => LSset('wc-data', D);
+async function loadAll() {
+  if (!user) { localLoad(); recalc(); render(); return; }
+  const [p, e] = await Promise.all([
+    sb.from('diary_profiles').select('*').maybeSingle(),
+    sb.from('diary_events').select('id,day,score,cats,note,created_at').order('day')
+  ]);
+  if (p.error || e.error) { toast('讀取失敗：' + (p.error || e.error).message); return; }
+  D = { profile: p.data, events: e.data || [] };
+  // 本機有未登入時記低嘅資料：問要唔要搬上雲端
+  const loc = LS('wc-data');
+  if (loc && ((loc.events || []).length || loc.profile) && confirm(`呢部機有 ${(loc.events || []).length} 項未登入時記低嘅事件${loc.profile ? '同出生資料' : ''}，要唔要上傳去你個帳號？`)) {
+    if (loc.profile && !D.profile) await saveProfile(loc.profile, true);
+    if ((loc.events || []).length) {
+      const rows = loc.events.map(x => ({ day: x.day, score: x.score, cats: x.cats || [], note: x.note || null }));
+      const r = await sb.from('diary_events').insert(rows).select('id,day,score,cats,note,created_at');
+      if (r.error) toast('上傳失敗：' + r.error.message); else D.events.push(...r.data);
+    }
+    localStorage.removeItem('wc-data');
+  }
+  D.events.sort((a, b) => a.day < b.day ? -1 : 1);
+  recalc(); render();
+}
+async function saveProfile(pr, quiet) {
+  pr = Object.assign({}, D.profile || {}, pr);
+  if (!user) { D.profile = pr; localSave(); }
+  else {
+    const row = { name: pr.name || null, birth: pr.birth, case_id: pr.case_id || null, auto_sync: pr.auto_sync !== false, updated_at: new Date().toISOString() };
+    const r = await sb.from('diary_profiles').upsert(row).select().single();
+    if (r.error) { toast('儲存失敗：' + r.error.message); return false; }
+    D.profile = r.data;
+  }
+  if (!quiet) toast('已儲存');
+  recalc(); return true;
+}
+async function saveEvent(ev) {
+  if (!user) {
+    if (ev.id) Object.assign(D.events.find(x => x.id === ev.id), ev);
+    else D.events.push(Object.assign({ id: 'l' + Date.now() + Math.random().toString(36).slice(2, 6), created_at: new Date().toISOString() }, ev));
+    localSave();
+  } else {
+    const body = { day: ev.day, score: ev.score, cats: ev.cats, note: ev.note || null };
+    const r = ev.id ? await sb.from('diary_events').update(body).eq('id', ev.id).select().single() : await sb.from('diary_events').insert(body).select().single();
+    if (r.error) { toast('儲存失敗：' + r.error.message); return false; }
+    const i = D.events.findIndex(x => x.id === r.data.id); if (i >= 0) D.events[i] = r.data; else D.events.push(r.data);
+  }
+  D.events.sort((a, b) => a.day < b.day ? -1 : 1); recalc(); autoSync(); return true;
+}
+async function delEvent(id) {
+  if (user) { const r = await sb.from('diary_events').delete().eq('id', id); if (r.error) { toast('刪除失敗：' + r.error.message); return; } }
+  D.events = D.events.filter(x => x.id !== id); if (!user) localSave(); recalc(); autoSync();
+}
+
+// ---------- 同步去八字網站命例（cases.input.events，私人命例） ----------
+const evText = e => `${SCORE[e.score]}${(e.cats || []).length ? '〔' + e.cats.join('、') + '〕' : ''}${e.note ? ' ' + e.note.replace(/\s+/g, ' ') : ''}`.slice(0, 50);
+function caseInput(old) {
+  const b = D.profile.birth;
+  const keep = ((old && old.events) || []).filter(x => !x.dz);
+  const mine = D.events.map(e => { const [y, m, d] = e.day.split('-').map(Number); return { y, m, d, t: evText(e), dz: String(e.id), sc: e.score }; });
+  return Object.assign({}, old || {}, {
+    y: b.y, m: b.m, d: b.d, h: b.noT ? 12 : b.h, mi: b.noT ? 0 : b.mi, sex: b.sex, noT: !!b.noT,
+    tz: 8, zi: 1, dst: false, lon: 114.17, tst: false, city: 0, leap: false, lunar: false,
+    name: D.profile.name || '我的日記', events: keep.concat(mine)
+  });
+}
+let syncT = null;
+function autoSync() { if (user && D.profile && D.profile.case_id && D.profile.auto_sync !== false) { clearTimeout(syncT); syncT = setTimeout(() => syncCase(true), 1500); } }
+async function syncCase(quiet) {
+  if (!user) return toast('要先登入先可以同步去八字網站');
+  if (!D.profile || !D.profile.birth) return toast('請先填出生資料');
+  let cid = D.profile.case_id, old = null;
+  if (cid) { const r = await sb.from('cases').select('id,input').eq('id', cid).maybeSingle(); if (r.data) old = r.data.input; else cid = null; }
+  const input = caseInput(old), name = (D.profile.name || '我的日記').slice(0, 60);
+  let r;
+  if (cid) r = await sb.from('cases').update({ name, input }).eq('id', cid).select('id').single();
+  else {
+    const md = (user.user_metadata || {});
+    r = await sb.from('cases').insert({ name, input, private: true, notes: '由盲派萬年曆日記（WinCalendar）同步嘅事件：' + location.origin + location.pathname, owner_name: (md.full_name || md.name || (user.email || '').split('@')[0] || '').slice(0, 60) || null }).select('id').single();
+  }
+  if (r.error) { toast('同步失敗：' + r.error.message); return; }
+  if (r.data.id !== D.profile.case_id) await saveProfile({ case_id: r.data.id }, true);
+  if (!quiet) toast(`已同步 ${D.events.length} 項事件去八字網站（私人命例）`);
+  if (S.tab === 'me') render();
+}
+
+// ---------- 畫面 ----------
+function render() {
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === S.tab));
+  $('who').textContent = user ? (user.email || (user.user_metadata || {}).full_name || '已登入') : '未登入（只存本機）';
+  $('app').innerHTML = S.tab === 'cal' ? calView() : S.tab === 'stat' ? statView() : meView();
+  if (S.tab === 'cal') { const n = $('note'); if (n && editing) n.value = editing.note || ''; }
+}
+const evOf = ymd => D.events.filter(e => e.day === ymd);
+const avgCls = a => 's' + Math.max(-2, Math.min(2, Math.round(a)));
+function pillTags(gz) {
+  if (!P) return '';
+  const r = B.relations(gz, '', P), k = r.filter(x => x.k === 'kc' && /剋沖/.test(x.f)).map(x => x.f.slice(2, 3)), h = r.filter(x => /天地合/.test(x.f)).map(x => x.f.slice(3, 4));
+  return (k.length ? `<span class="tk">剋沖${k.join('')}</span>` : '') + (h.length ? `<span class="tk he">天地合${h.join('')}</span>` : '');
+}
+function calView() {
+  const pg = B.pageOf(S.anchor, S.mode), days = B.daysOf(pg), t = today();
+  const first = B.dayInfo(days[0]), cells = [];
+  for (let k = first.week; k > 0; k--) cells.push(`<div class="kc out"><span class="kd">${+B.addDays(days[0], -k).slice(8)}</span></div>`);
+  const dm = P && P[2][0];
+  days.forEach(d => {
+    const i = B.dayInfo(d), ev = evOf(d);
+    let mark = '';
+    if (ev.length) { const a = ev.reduce((s, e) => s + e.score, 0) / ev.length; mark = `<span class="evbar ${avgCls(a)}"></span><span class="evn ${avgCls(a)}">${ev.length}</span>`; }
+    else if (S.pred && P && d >= t) { const p = B.predict(i, P, ST); if (p && Math.abs(p.v) >= 0.35) mark = `<span class="pr ${p.v > 0 ? 'c2' : 'c-2'}" title="統計預估">${p.v > 0 ? '▲' : '▼'}</span>`; }
+    const lab = i.jq ? `<b class="kj">${i.jq}</b>` : i.lday === 1 ? `<b>${i.lm}</b>` : i.ld;
+    cells.push(`<button type="button" class="kc${d === t ? ' tdy' : ''}" aria-pressed="${d === S.sel}" data-day="${d}"><span class="kd">${i.day === 1 ? i.month + '月' : ''}${i.day}</span><span class="kg">${gzHtml(i.gz)}</span><span class="kl">${lab}</span>${dm ? `<span class="ks">${B.shishen(dm, i.gz[0])}</span>` : ''}${pillTags(i.gz)}${mark}</button>`);
+  });
+  while (cells.length % 7) cells.push('<div class="kc out"></div>');
+  const cal = `<div class="card"><div class="kym"><button class="btn sm" data-step="-1" aria-label="上一版">◀</button><span class="t">${esc(pg.title)}</span><button class="btn sm" data-step="1" aria-label="下一版">▶</button></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="row"><button class="btn sm" data-mode="j" aria-pressed="${S.mode === 'j'}">節月</button><button class="btn sm" data-mode="g" aria-pressed="${S.mode === 'g'}">西曆月</button></span>
+    <span class="row"><label class="hint"><input type="checkbox" data-pred ${S.pred ? 'checked' : ''}> ▲▼預估</label><button class="btn sm" data-today>今日</button></span></div>
+    <div class="kcal">${'日一二三四五六'.split('').map(w => `<div class="kwd">${w}</div>`).join('')}${cells.join('')}</div>
+    ${P ? '' : '<p class="hint">去「我嘅盤」填出生資料，月曆就會顯示十神、剋沖／天地合，同埋統計你自己嘅好壞日。</p>'}</div>`;
+  return `<div class="two">${cal}${dayView()}</div>`;
+}
+function dayView() {
+  const d = S.sel, i = B.dayInfo(d), dm = P && P[2][0], ev = evOf(d);
+  const pil = (h, gz) => `<div class="pil"><div class="h">${h}</div><div class="g">${gzHtml(gz)}</div>${dm ? `<div class="s">${B.shishen(dm, gz[0])}／${B.zss(dm, gz[1])}</div>` : ''}</div>`;
+  const relHtml = (gz, l) => { const r = B.relations(gz, l, P); return r.length ? `<div class="rels">${r.map(x => `<span class="rel ${x.k}">${esc(x.t)}</span>`).join('')}</div>` : '<span class="hint">同原局冇刑沖合害伏吟</span>'; };
+  let pred = '';
+  if (P) {
+    const p = B.predict(i, P, ST);
+    pred = p ? `<p><b>統計預估：</b><span class="c${Math.max(-2, Math.min(2, Math.round(p.v)))}"><b>${p.v > 0 ? '+' : ''}${p.v.toFixed(2)}</b></span> <span class="hint">（${p.hits.length} 個有 ≥2 次記錄嘅特徵；最影響：${p.hits.slice(0, 3).map(s => esc(s.k.replace(/^.*?:/, '')) + ' ' + (s.avg > 0 ? '+' : '') + s.avg.toFixed(1)).join('、')}）</span></p>` : `<p class="hint">記多啲事件，就會根據你自己嘅記錄估呢日偏好定偏壞。</p>`;
+  }
+  const evs = ev.map(e => `<div class="ev" style="border-color:${SCOL[e.score]}"><span class="b"><b class="c${e.score}">${SCORE[e.score]}</b>${(e.cats || []).length ? ' 〔' + e.cats.map(esc).join('、') + '〕' : ''}${e.note ? '\n' + esc(e.note) : ''}</span><button class="btn sm" data-edit="${e.id}">改</button><button class="btn sm" data-del="${e.id}">刪</button></div>`).join('');
+  const f = editing || draft;
+  const form = `<div style="margin-top:10px"><b>${editing ? '修改事件' : '記低今日發生咗咩事'}</b>
+    <div class="chips" style="margin:6px 0">${[-2, -1, 0, 1, 2].map(v => `<button type="button" class="chip sc v${v}" data-score="${v}" aria-pressed="${f.score === v}">${SCORE[v]}</button>`).join('')}</div>
+    <div class="chips" style="margin:6px 0">${CATS.map(c => `<button type="button" class="chip" data-cat="${c}" aria-pressed="${(f.cats || []).includes(c)}">${c}</button>`).join('')}</div>
+    <textarea id="note" maxlength="1000" placeholder="發生咩事？（例如：簽咗新合約、同屋企人嗌交、跌親）"></textarea>
+    <div class="row" style="margin-top:6px"><button class="btn pri" data-save>${editing ? '儲存修改' : '＋ 加入'}</button>${editing ? '<button class="btn" data-cancel>取消</button>' : ''}</div></div>`;
+  return `<div class="card"><h3>${i.year}年${i.month}月${i.day}日（${'日一二三四五六'[i.week]}）<span class="hint"> 農曆${i.lm}${i.ld}${i.jq ? ' · ' + i.jq : ''}</span></h3>
+    <div class="pils">${pil('流年', i.ygz)}${pil('流月', i.mgz)}${pil('流日', i.gz)}</div>
+    ${P ? `<div style="margin:6px 0"><b>流日同原局：</b>${relHtml(i.gz, '流日')}</div><details><summary>流月、流年同原局</summary><div style="margin:4px 0">流月：${relHtml(i.mgz, '流月')}</div><div>流年：${relHtml(i.ygz, '流年')}</div></details>${pred}` : ''}
+    ${evs || '<p class="hint">呢日未有記錄。</p>'}${form}</div>`;
+}
+const GROUPS = [['關係', '刑沖合害伏吟（流日／流月／流年 對 原局）'], ['日干十神', '流日天干十神'], ['日支十神', '流日地支（本氣）十神'], ['日干', '流日天干'], ['日支', '流日地支'], ['日干五行', '流日天干五行'], ['日支五行', '流日地支五行'], ['流月', '流月干支'], ['流月十神', '流月十神（干／支）'], ['日柱', '流日干支'], ['流年', '流年']];
+function statRow(s, full) {
+  const a = s.avg, w = Math.min(50, Math.abs(a) / 2 * 50), col = a >= 0 ? 'var(--good)' : 'var(--bad)';
+  const lab = s.k.replace(/^.*?:/, '').replace(/[甲乙丙丁戊己庚辛壬癸]/g, c => `<b class="w${B.gw(c)}">${c}</b>`).replace(/[子丑寅卯辰巳午未申酉戌亥]/g, c => `<b class="w${B.zw(c)}">${c}</b>`);
+  const gname = s.k.split(':')[0];
+  return `<tr><td>${full && gname !== '關係' ? `<span class="hint">${gname.replace('日干','流日干').replace('日支','流日支').replace('日柱','流日')}</span> ` : ''}${lab}</td><td style="width:38%"><div class="bar"><i style="background:${col};${a >= 0 ? 'left:50%' : 'right:50%'};width:${w}%"></i></div></td><td class="v ${avgCls(a).replace('s', 'c')}">${a > 0 ? '+' : ''}${a.toFixed(1)}</td><td class="n">${s.n}次 ${s.good}好${s.bad}壞</td></tr>`;
+}
+function statView() {
+  const evs = S.cat ? D.events.filter(e => (e.cats || []).includes(S.cat)) : D.events;
+  const chips = `<div class="chips"><button class="chip" data-fcat="" aria-pressed="${!S.cat}">全部</button>${CATS.map(c => `<button class="chip" data-fcat="${c}" aria-pressed="${S.cat === c}">${c}</button>`).join('')}</div>`;
+  if (!evs.length) return `<div class="card"><h3>統計</h3>${chips}<p class="hint">${S.cat ? '呢個類別' : ''}未有記錄。喺月曆撳一日，記低發生咗咩事同好壞，記得越多，統計越準。</p></div>`;
+  const all = [...ST.values()].filter(s => s.n >= 2 && !/^流年:/.test(s.k));
+  const best = all.filter(s => s.eff > 0).sort((a, b) => b.eff - a.eff).slice(0, 8), worst = all.filter(s => s.eff < 0).sort((a, b) => a.eff - b.eff).slice(0, 8);
+  const avg = evs.reduce((s, e) => s + e.score, 0) / evs.length;
+  const grp = GROUPS.map(([g, t]) => {
+    const rows = [...ST.values()].filter(s => s.k.startsWith(g + ':')).sort((a, b) => b.avg - a.avg || b.n - a.n);
+    return rows.length ? `<details${g === '關係' || g === '日干十神' ? ' open' : ''}><summary>${t}（${rows.length}）</summary><table class="st">${rows.map(x => statRow(x)).join('')}</table></details>` : '';
+  }).join('');
+  return `<div class="card"><h3>統計 · ${evs.length} 項事件，平均 <span class="${avgCls(avg).replace('s', 'c')}">${avg > 0 ? '+' : ''}${avg.toFixed(2)}</span></h3>${chips}
+    ${P ? '' : '<p class="hint">未填出生資料：淨係統計到干支，計唔到十神同刑沖合。</p>'}</div>
+    <div class="two"><div class="card"><h3 class="c2">對你最有利（≥2次）</h3>${best.length ? `<table class="st">${best.map(x => statRow(x, 1)).join('')}</table>` : '<p class="hint">未夠數據</p>'}</div>
+    <div class="card"><h3 class="c-2">對你最不利（≥2次）</h3>${worst.length ? `<table class="st">${worst.map(x => statRow(x, 1)).join('')}</table>` : '<p class="hint">未夠數據</p>'}</div></div>
+    <div class="card">${grp}<p class="hint">平均分＝出現呢個特徵嘅日子，你記低嘅事件平均分（大凶 −2 至大吉 +2）。排「最有利／最不利」時用收縮平均（總分 ÷（次數+2）），次數少嘅會拉近 0，免得一兩件事就當規律。同一日多件事會每件都計。呢個係你自己記錄嘅統計，唔係老師嘅斷法。</p></div>`;
+}
+function meView() {
+  const pr = D.profile || {}, b = pr.birth || {};
+  const dv = b.y ? `${b.y}-${B.pad(b.m)}-${B.pad(b.d)}` : '', tv = b.y && !b.noT ? `${B.pad(b.h || 0)}:${B.pad(b.mi || 0)}` : '';
+  const four = P ? `<div class="big4">${['時', '日', '月', '年'].map((h, k) => { const gz = P[3 - k]; return `<div class="pil"><div class="h">${h}柱</div><div class="g">${gzHtml(gz)}</div><div class="s">${gz && k !== 1 ? B.shishen(P[2][0], gz[0]) : k === 1 ? '日主' : ''}</div></div>`; }).join('')}</div>` : '';
+  const login = !cloudOk ? '<p class="hint">未設定雲端，資料只存喺呢部機。</p>' : user
+    ? `<p>已登入：<b>${esc(user.email || '')}</b></p><button class="btn" data-logout>登出</button>`
+    : `<p class="hint">用返八字網站（blind8）同一個帳號登入，資料會跨裝置同步，仲可以同步事件去八字網站嘅命例。未登入都用得，資料只存喺呢部機。</p>
+      ${[['google', 'Google'], ['facebook', 'Facebook'], ['discord', 'Discord']].map(([p, n]) => `<button class="btn lgbtn" data-oauth="${p}">用 ${n} 登入</button>`).join('')}
+      <details><summary>用電郵登入</summary><input type="email" id="lgE" placeholder="電郵" autocomplete="email" style="margin:4px 0"><input type="password" id="lgP" placeholder="密碼" autocomplete="current-password" style="margin:4px 0"><div class="row"><button class="btn pri" data-elogin>登入</button><button class="btn" data-esignup>註冊</button></div></details>`;
+  const sync = user && P ? `<div class="card"><h3>🔗 同步去八字網站命例</h3>
+      <p class="hint">將你嘅出生資料同所有事件（日期、好壞、類別、內容）寫入八字網站一個<b>私人命例</b>，淨係你同管理員睇到，可以喺八字網站轉公開。喺八字網站自己加嘅事件會保留。</p>
+      <div class="row"><button class="btn pri" data-sync>${pr.case_id ? '立即同步' : '建立命例並同步'}</button>${pr.case_id ? `<a class="btn" href="${BLIND8}?case=${esc(pr.case_id)}" target="_blank" rel="noopener">喺八字網站打開 ↗</a>` : ''}</div>
+      ${pr.case_id ? `<label class="row" style="margin-top:8px"><input type="checkbox" data-auto ${pr.auto_sync !== false ? 'checked' : ''}> 每次加／改／刪事件自動同步</label>` : ''}</div>` : '';
+  return `<div class="card"><h3>出生資料</h3>${four}
+    <div class="row"><input type="text" id="pN" class="grow" maxlength="60" placeholder="名（例如：我自己）" value="${esc(pr.name || '')}"></div>
+    <div class="row" style="margin-top:6px"><input type="date" id="pD" class="grow" value="${dv}"><input type="time" id="pT" class="grow" value="${tv}" ${b.noT ? 'disabled' : ''}></div>
+    <div class="row" style="margin-top:6px"><label><input type="checkbox" id="pNoT" ${b.noT ? 'checked' : ''}> 時辰不詳</label>
+    <label><input type="radio" name="pS" value="1" ${b.sex !== 0 ? 'checked' : ''}> 男</label><label><input type="radio" name="pS" value="0" ${b.sex === 0 ? 'checked' : ''}> 女</label></div>
+    <p class="hint">用香港時間（UTC+8）、西曆；晚子時（23:00 後）日柱唔換日。</p>
+    <button class="btn pri" data-psave>儲存</button></div>
+    ${sync}
+    <div class="card"><h3>帳號</h3>${login}</div>
+    <div class="card"><h3>備份</h3><div class="row"><button class="btn" data-export>匯出 JSON</button><label class="btn">匯入 JSON<input type="file" accept=".json,application/json" data-import hidden></label></div>
+    <p class="hint">共 ${D.events.length} 項事件。</p></div>`;
+}
+
+// ---------- 撳嘢 ----------
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,[data-day]'); if (!t) return;
+  const ds = t.dataset;
+  if (ds.tab) { S.tab = ds.tab; saveUi(); render(); scrollTo(0, 0); }
+  else if (ds.day) { S.sel = ds.day; editing = null; render(); if (innerWidth < 760) document.querySelector('.two>.card:last-child').scrollIntoView({ behavior: 'smooth' }); }
+  else if (ds.step) { const pg = B.pageOf(S.anchor, S.mode); S.anchor = ds.step > 0 ? B.addDays(pg.end, 1) : B.addDays(pg.start, -1); const np = B.pageOf(S.anchor, S.mode); S.sel = today() >= np.start && today() <= np.end ? today() : np.start; render(); }
+  else if (ds.mode) { S.mode = ds.mode; S.anchor = S.sel; saveUi(); render(); }
+  else if ('today' in ds) { S.sel = S.anchor = today(); render(); }
+  else if (ds.score != null) { const f = editing || draft; f.score = +ds.score; keepNote(); render(); }
+  else if (ds.cat) { const f = editing || draft; f.cats = f.cats || []; f.cats = f.cats.includes(ds.cat) ? f.cats.filter(c => c !== ds.cat) : f.cats.concat(ds.cat); keepNote(); render(); }
+  else if ('save' in ds) {
+    const f = editing || draft, note = $('note').value.trim();
+    if (f.score == null) return toast('揀咗好壞先（大凶至大吉）');
+    t.disabled = true;
+    const ok = await saveEvent({ id: editing && editing.id, day: S.sel, score: f.score, cats: f.cats || [], note });
+    if (ok) { editing = null; draft = { score: null, cats: [] }; toast('已記低'); render(); } else t.disabled = false;
+  }
+  else if (ds.edit) { const x = D.events.find(v => v.id == ds.edit); editing = { id: x.id, score: x.score, cats: [...(x.cats || [])], note: x.note || '' }; render(); $('note').focus(); }
+  else if ('cancel' in ds) { editing = null; render(); }
+  else if (ds.del) { if (confirm('刪除呢項事件？')) { await delEvent(ds.del); render(); } }
+  else if (ds.fcat != null) { S.cat = ds.fcat; saveUi(); recalc(); render(); }
+  else if ('psave' in ds) {
+    const dv = $('pD').value, noT = $('pNoT').checked, tv = $('pT').value;
+    if (!dv) return toast('請填出生日期');
+    if (!noT && !tv) return toast('請填出生時間，或者剔「時辰不詳」');
+    const [y, m, d] = dv.split('-').map(Number), [h, mi] = noT ? [12, 0] : tv.split(':').map(Number);
+    const sex = +(document.querySelector('[name=pS]:checked') || { value: 1 }).value;
+    if (await saveProfile({ name: $('pN').value.trim(), birth: { y, m, d, h, mi, noT, sex } })) { render(); autoSync(); }
+  }
+  else if ('sync' in ds) { t.disabled = true; await syncCase(false); t.disabled = false; }
+  else if (ds.oauth) { await sb.auth.signInWithOAuth({ provider: ds.oauth, options: { redirectTo: location.origin + location.pathname } }); }
+  else if ('elogin' in ds || 'esignup' in ds) {
+    const email = $('lgE').value.trim(), password = $('lgP').value;
+    if (!email || !password) return toast('請填電郵同密碼');
+    const r = 'elogin' in ds ? await sb.auth.signInWithPassword({ email, password }) : await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (r.error) toast(r.error.message); else if ('esignup' in ds && !r.data.session) toast('已寄確認電郵，撳完連結再登入');
+  }
+  else if ('logout' in ds) { await sb.auth.signOut(); }
+  else if ('export' in ds) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'WinCalendar', v: 1, profile: D.profile, events: D.events }, null, 1)], { type: 'application/json' }));
+    a.download = `盲派日記-${today()}.json`; a.click();
+  }
+});
+const keepNote = () => { const n = $('note'); if (n) (editing || draft).note = n.value; };
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.matches('[data-pred]')) { S.pred = t.checked; saveUi(); render(); }
+  else if (t.id === 'pNoT') $('pT').disabled = t.checked;
+  else if (t.matches('[data-auto]')) { await saveProfile({ auto_sync: t.checked }, true); }
+  else if (t.matches('[data-import]') && t.files[0]) {
+    try {
+      const x = JSON.parse(await t.files[0].text()), evs = (x.events || []).filter(v => /^\d{4}-\d\d-\d\d$/.test(v.day) && v.score >= -2 && v.score <= 2);
+      if (!confirm(`匯入 ${evs.length} 項事件${x.profile && x.profile.birth ? '同出生資料' : ''}？（唔會刪除現有記錄）`)) return;
+      if (x.profile && x.profile.birth) await saveProfile({ name: x.profile.name, birth: x.profile.birth }, true);
+      for (const v of evs) await saveEvent({ day: v.day, score: +v.score, cats: v.cats || [], note: v.note || '' });
+      toast('已匯入'); render();
+    } catch (err) { toast('匯入失敗：' + err.message); }
+  }
+});
+// 打字時記住內容，撳類別／好壞重畫都唔會唔見
+document.addEventListener('input', e => { if (e.target.id === 'note') (editing || draft).note = e.target.value; });
+const _render = render;
+render = function () { _render(); const n = $('note'); if (n) n.value = (editing || draft).note || ''; };
+
+// ---------- 開始 ----------
+(async () => {
+  if (sb) {
+    const { data } = await sb.auth.getSession(); user = data.session ? data.session.user : null;
+    sb.auth.onAuthStateChange((ev, ses) => { const u = ses ? ses.user : null; if ((u && u.id) !== (user && user.id)) { user = u; loadAll(); } });
+  }
+  loadAll();
+})();
+</script>
+</body>
+</html>
