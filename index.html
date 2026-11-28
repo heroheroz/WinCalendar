@@ -219,13 +219,14 @@ const BIG = {
   手術: [-4, '健康', '🏥'], 意外: [-4, '健康', '🚑'], 患重病: [-4, '健康', '🤒'], 親人過身: [-5, '家人', '🕯'], 親人有事: [-3, '家人', '😟'],
   失業: [-3, '事業', '📉'], 破財: [-3, '財運', '💸'], 官非: [-4, '是非', '⚖️'], 分手離婚: [-4, '感情', '💔'],
   結婚: [4, '感情', '💒'], 拍拖: [3, '感情', '💞'], 生仔: [4, '家人', '👶'], 升職: [3, '事業', '📈'], 新工作: [2, '事業', '💼'], 加人工: [2, '事業', '💰'],
-  升學: [3, '學業', '🎓'], 考試合格: [2, '學業', '📝'], 移民: [2, '出行', '✈️'], 買樓: [3, '財運', '🏠'], 發財: [4, '財運', '🤑']
+  升學: [3, '事業', '🎓'], 考試合格: [2, '事業', '📝'], 移民: [2, '出行', '✈️'], 買樓: [3, '財運', '🏠'], 發財: [4, '財運', '🤑']
 };
 const BIG_BAD = Object.keys(BIG).filter(k => BIG[k][0] < 0), BIG_GOOD = Object.keys(BIG).filter(k => BIG[k][0] > 0);
 const catOf = e => BIG[e.cat] ? BIG[e.cat][1] : e.cat;
 let bigForm = null;   // {day, prec, type, score, note}
-const CAT_MAIN = ['整體', '財運', '感情', '健康'];
-const CAT_OPT = ['事業', '學業', '父母', '兄弟姊妹', '配偶', '子女', '朋友', '出行', '是非'];
+const CAT_MAIN = ['整體', '財運', '事業', '感情', '健康'];
+const CAT_LABEL = { 事業: '事業／學業' };
+const CAT_OPT = ['學業', '父母', '兄弟姊妹', '配偶', '子女', '朋友', '出行', '是非'];
 const CAT_ICON = { 整體: '🌤', 財運: '💰', 感情: '❤️', 健康: '💪', 事業: '💼', 學業: '📚', 父母: '👪', 兄弟姊妹: '🤝', 配偶: '💍', 子女: '👶', 朋友: '🍻', 出行: '✈️', 是非: '⚖️' };
 const myCats = () => CAT_MAIN.concat(CAT_OPT.filter(c => ((D.profile && D.profile.cats) || []).includes(c)));
 const lvl = a => a >= 2.5 ? 2 : a >= 0.5 ? 1 : a > -0.5 ? 0 : a > -2.5 ? -1 : -2;
@@ -411,7 +412,7 @@ function dayView() {
     const e = ev.find(x => x.cat === c) || {}, v = e.score ?? null, open = openNote === c || !!e.note;
     const bad = [5, 4, 3, 2, 1].map(k => `<button type="button" class="rt bd${v <= -k ? ' on' : ''}" data-rate="${c}" data-v="${-k}" aria-label="${c}壞${k}">●</button>`).join('');
     const good = [1, 2, 3, 4, 5].map(k => `<button type="button" class="rt gd${v >= k ? ' on' : ''}" data-rate="${c}" data-v="${k}" aria-label="${c}好${k}">★</button>`).join('');
-    return `<div class="rrow"><div class="rh"><span>${CAT_ICON[c] || ''} ${c}</span><span class="rv c${lvl(v)}">${v ? scTxt(v) : v === 0 ? '冇乜特別' : ''}</span><button type="button" class="nb${e.note ? ' has' : ''}" data-note="${c}" aria-label="${c}備註">📝</button></div>
+    return `<div class="rrow"><div class="rh"><span>${CAT_ICON[c] || ''} ${CAT_LABEL[c] || c}</span><span class="rv c${lvl(v)}">${v ? scTxt(v) : v === 0 ? '冇乜特別' : ''}</span><button type="button" class="nb${e.note ? ' has' : ''}" data-note="${c}" aria-label="${c}備註">📝</button></div>
       <div class="rs"><span class="rl">壞</span>${bad}<button type="button" class="rt nt${v === 0 ? ' on' : ''}" data-rate="${c}" data-v="0" aria-label="${c}冇乜特別">平</button>${good}<span class="rl">好</span></div>
       ${open ? `<input type="text" class="rn" data-noteof="${c}" maxlength="300" placeholder="${c}：發生咩事？" value="${esc(e.note || '')}">` : ''}</div>`;
   }).join('');
@@ -432,7 +433,7 @@ function statRow(s, full) {
 }
 function statView() {
   const evs = D.events.filter(e => e.score != null && (!S.cat || catOf(e) === S.cat));
-  const chips = `<div class="chips"><button class="chip" data-fcat="" aria-pressed="${!S.cat}">全部</button>${myCats().map(c => `<button class="chip" data-fcat="${c}" aria-pressed="${S.cat === c}">${c}</button>`).join('')}</div>`;
+  const chips = `<div class="chips"><button class="chip" data-fcat="" aria-pressed="${!S.cat}">全部</button>${myCats().map(c => `<button class="chip" data-fcat="${c}" aria-pressed="${S.cat === c}">${CAT_LABEL[c] || c}</button>`).join('')}</div>`;
   if (!evs.length) return `<div class="card"><h3>統計</h3>${chips}<p class="hint">${S.cat ? '呢個類別' : ''}未有記錄。喺月曆撳一日，畀每個範疇打好壞星，記得越多，統計越準。</p></div>`;
   const all = [...ST.values()].filter(s => s.n >= 2 && !/^流年:/.test(s.k));
   const best = all.filter(s => s.eff > 0).sort((a, b) => b.eff - a.eff).slice(0, 8), worst = all.filter(s => s.eff < 0).sort((a, b) => a.eff - b.eff).slice(0, 8);
@@ -507,7 +508,7 @@ function meView() {
     <label class="grow">子女數目 <input type="number" id="pKid" min="0" max="30" inputmode="numeric" placeholder="—" value="${b.kid ?? ''}"></label></div></details>
     <p class="hint">用香港時間（UTC+8）、西曆；晚子時（23:00 後）日柱唔換日。</p>
     <button class="btn pri" data-psave>儲存</button></div>
-    <div class="card"><h3>記錄範疇</h3><p class="hint">整體、財運、感情、健康一定有；想記多啲就揀埋：</p>
+    <div class="card"><h3>記錄範疇</h3><p class="hint">整體、財運、事業／學業、感情、健康一定有；想記多啲就揀埋：</p>
     <div class="chips">${CAT_OPT.map(c => `<button class="chip" data-optcat="${c}" aria-pressed="${(pr.cats || []).includes(c)}">${CAT_ICON[c]} ${c}</button>`).join('')}</div></div>
     ${sync}
     <div class="card"><h3>帳號</h3>${login}</div>
