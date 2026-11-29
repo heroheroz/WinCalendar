@@ -271,7 +271,8 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);font-weight:700}
 @media (min-width:760px){.two{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;align-items:start}.kc{min-height:104px}}
 #tabs [hidden]{display:none!important}
 tr.skr{cursor:pointer}tr.skr td:first-child::after{content:' ›';color:var(--muted)}tr.skr.op td:first-child::after{content:' ⌄'}tr.skd td{padding:2px 0 10px!important}
-.sevl{display:flex;flex-direction:column;gap:4px}.sev{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:.9rem}.sev.sbig{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}.sev .sd{color:var(--muted);font-variant-numeric:tabular-nums}.whos{width:auto;font-size:.82rem;padding:2px 6px;margin-top:4px}
+.sevl{display:flex;flex-direction:column;gap:4px}.sev{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:.9rem}.sev.sbig{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}.sev .sd{color:var(--muted);font-variant-numeric:tabular-nums}.whot{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}.whot i{font-style:normal;font-size:.8rem;padding:1px 7px;border-radius:9px;background:var(--line)}.whot small{color:var(--muted)}.lnk{all:unset;cursor:pointer;color:var(--accent);font-size:.85rem;text-decoration:underline;margin-left:4px}
+.whos{width:auto;font-size:.82rem;padding:2px 6px;margin-top:4px}
 .evgz{display:inline-flex;flex-wrap:wrap;gap:2px 10px;font-size:.95rem}.evgz b{font-weight:700}.evgz small{color:var(--muted);font-size:.72rem;margin-left:1px}
 .sev .sc{flex:1}.sev .sg{flex-basis:100%;font-size:1rem;letter-spacing:.02em}.sev .sg b{font-weight:700}.sev .sg small{color:var(--muted);margin:0 6px 0 1px;font-size:.75rem}.sev .sevn{flex-basis:100%;color:var(--muted);font-size:.85rem}
 .adm table{width:100%;border-collapse:collapse;font-size:.88rem}.adm th,.adm td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.adm th:first-child,.adm td:first-child{text-align:left}
@@ -293,11 +294,11 @@ tr.skr{cursor:pointer}tr.skr td:first-child::after{content:' ›';color:var(--mu
 // 出錯時顯示提示同「重新載入」掣（多數係瀏覽器用緊舊檔案）
 window.addEventListener('error', e => { const d = document.getElementById('app'); if (d && !document.getElementById('errbar')) d.insertAdjacentHTML('afterbegin', `<div id="errbar" class="card" style="border-color:var(--bad)"><b>載入出錯</b>：${String(e.message || e).replace(/[<>&]/g, '')}<br><button class="btn pri" onclick="location.reload(true)">重新載入</button> <span class="hint">如果仍然出錯，請截圖畀我哋。</span></div>`); });
 </script>
-<script src="lunar-1.7.7.js?v=202611291750"></script>
-<script src="engine.js?v=202611291750"></script>
-<script src="core.js?v=202611291750"></script>
-<script src="s2t.js?v=202611291750"></script>
-<script src="config.js?v=202611291750"></script>
+<script src="lunar-1.7.7.js?v=202611291810"></script>
+<script src="engine.js?v=202611291810"></script>
+<script src="core.js?v=202611291810"></script>
+<script src="s2t.js?v=202611291810"></script>
+<script src="config.js?v=202611291810"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
@@ -339,22 +340,31 @@ let bigForm = null;   // {day, prec, type, score, note}
 // ---------- 三種推算模式（統計、子平、盲派）同太極點 ----------
 const HL = { stat: '統計', zp: '子平', mp: '盲派' };
 // 太極點：預設日主；可以轉去六親星（男女唔同）
-const TJ = { self: ['日主（自己）'], father: ['父親', ['偏財']], mother: ['母親', ['正印']], spouse: ['配偶', null], kids: ['子女', null], sib: ['兄弟姊妹', ['比肩', '劫財']],
-  study: ['學業／文書', ['正印', '偏印']], wealth: ['錢財', ['正財', '偏財']], career: ['事業／官職', ['正官', '七殺']], talent: ['才華／表達', ['食神', '傷官']] };
+const TJ = { self: ['日主（自己）'], father: ['父親', ['偏財']], mother: ['母親', ['正印']], spouse: ['配偶', null], kids: ['子女', null], sib: ['兄弟姊妹', ['比肩', '劫財']] };
+const SS10 = ['正印', '偏印', '正官', '七殺', '正財', '偏財', '食神', '傷官', '比肩', '劫財'];
+SS10.forEach(k => { TJ[k] = [k, [k]]; });
+// 事件「關於邊個／邊樣」：可以揀多個，資料庫用短碼（逗號分隔）
+const WHO_C = { self: 's', father: 'f', mother: 'm', spouse: 'p', kids: 'k', sib: 'b', 正印: '印', 偏印: '梟', 正官: '官', 七殺: '殺', 正財: '財', 偏財: '才', 食神: '食', 傷官: '傷', 比肩: '比', 劫財: '劫' };
+const WHO_K = Object.fromEntries(Object.entries(WHO_C).map(([k, c]) => [c, k]));
+const WHO_OLD = { study: '正印', wealth: '正財', career: '正官', talent: '食神' };
+const whoParse = w => [...new Set(String(w || '').split(',').map(x => x.trim()).filter(Boolean).map(x => WHO_OLD[x] || WHO_K[x] || (TJ[x] ? x : null)).filter(Boolean))];
+const whoStr = ks => ks.map(k => WHO_C[k]).join(',');
 // 事件係關於邊個／邊樣嘢（太極點）；冇揀就由文字估：先睇六親，再睇事類，其餘（意外、撞車、病、手術）當自己（日主）
 function whoGuess(e) {
-  const t = (e.note || '') + ' ' + (e.cat || '');
-  if (/父親|爸|老豆|阿爹|家父/.test(t)) return 'father';
-  if (/母親|媽|阿母|家母/.test(t)) return 'mother';
-  if (/老婆|太太|妻|老公|丈夫|配偶|結婚|離婚|拍拖|分手|女友|男友/.test(t)) return 'spouse';
-  if (/生仔|生女|兒子|女兒|子女|囝|BB|懷孕/.test(t)) return 'kids';
-  if (/兄|弟|姊|姐|妹/.test(t)) return 'sib';
-  if (/撞車|意外|入院|醫院|手術|病|受傷|生蛇/.test(t)) return 'self';
-  if (/搵到工|搵到長工|轉工|轉新工|新工|第一份工|入職|返工|升職|加人工|失業|炒魷|辭職/.test(t)) return 'career';   // 搵到工／轉工睇官星
-  if (/讀|學|考試|碩士|大學|畢業|升學|文憑|證書/.test(t)) return 'study';
-  if (/買樓|破財|發財|賺|錢|加人工|投資|蝕/.test(t)) return 'wealth';
-  if (/工|升職|失業|事業|老細|官非|職/.test(t)) return 'career';
-  return 'self';
+  const t = (e.note || '') + ' ' + (e.cat || ''), r = [];
+  const fa = /父|爸|老豆|阿爹/.test(t), mo = /母|媽/.test(t);
+  if (fa) r.push('father'); if (mo) r.push('mother');
+  if (!fa && !mo && /老婆|太太|妻|老公|丈夫|配偶|結婚|離婚|拍拖|分手|女友|男友/.test(t)) r.push('spouse');
+  if (/生仔|生女|兒子|女兒|子女|囝|BB|懷孕/.test(t)) r.push('kids');
+  if (/兄|弟|姊|姐|妹/.test(t)) r.push('sib');
+  if (!r.length && /撞車|意外|入院|醫院|手術|病|受傷|生蛇/.test(t)) r.push('self');
+  if (/名校|考入|入大學|入讀/.test(t)) r.push('正印', '七殺');
+  else if (/讀|學|考試|碩士|大學|畢業|升學|文憑|證書/.test(t)) r.push('正印');
+  if (/官非|被告|告人/.test(t)) r.push('七殺');
+  else if (!fa && !mo && /搵到工|搵到長工|轉工|轉新工|新工|第一份工|入職|返工|升職|失業|炒魷|辭職|事業|老細|職/.test(t)) r.push('正官');
+  if (fa || mo) { /* 父母嘅錢財事業唔當自己 */ } else if (/發財|橫財|投資|中獎|賭/.test(t)) r.push('偏財');
+  else if (/買樓|破財|賺|錢|加人工|蝕/.test(t)) r.push('正財');
+  return r.length ? [...new Set(r)] : ['self'];
 }
 // 冇分嘅大事估個分（只係建議，用家自己揀）
 function scoreGuess(e) {
@@ -367,10 +377,12 @@ function scoreGuess(e) {
   if (/撞車|意外|入院|手術|中風/.test(t)) return -8;
   return null;
 }
-const whoOf = e => e.who || (e.big ? whoGuess(e) : 'self');
-const whoLab = k => { const ss = tjSS(k); return k === 'self' ? '自己（日主）' : `${TJ[k][0]}（${ss ? ss.join('／') : ''}）`; };
-const whoSel = (id, cur, guess) => `<select class="whos" data-evwho="${id}" aria-label="關於邊個">${Object.keys(TJ).map(k => `<option value="${k}"${cur === k ? ' selected' : ''}>${k === 'self' ? '自己（日主）' : TJ[k][0]}${guess && cur === k ? '（估）' : ''}</option>`).join('')}</select>`;
-const evMatch = e => whoOf(e) === (S.tj || 'self');
+const whoOf = e => { const w = whoParse(e.who); return w.length ? w : e.big ? whoGuess(e) : ['self']; };
+const whoLab = k => { if (k === 'self') return '自己（日主）'; if (SS10.includes(k)) return k; const ss = tjSS(k); return `${TJ[k][0]}（${ss ? ss.join('／') : ''}）`; };
+const whoShort = k => k === 'self' ? '自己' : TJ[k][0];
+// 列表入面嘅「關於」標籤；撳「改」展開揀（可以揀多個）
+const whoTags = e => { const w = whoOf(e), g = !whoParse(e.who).length; return `<span class="whot">${w.map(k => `<i>${whoShort(k)}</i>`).join('')}${g ? '<small>（估）</small>' : ''}<button class="lnk" data-whoedit="${e.id}">改</button></span>${S.whoEdit === String(e.id) ? `<div class="chips" style="margin-top:4px">${Object.keys(TJ).map(k => `<button class="chip sm" data-whot="${k}" data-whoid="${e.id}" aria-pressed="${w.includes(k)}">${whoShort(k)}</button>`).join('')}</div>` : ''}`; };
+const evMatch = e => whoOf(e).includes(S.tj || 'self');
 const GONG = { father: [0, 1], mother: [0, 1], spouse: [2], kids: [3], sib: [1] };   // 原局冇呢粒星就睇宮位（年月＝父母、日支＝配偶、時＝子女、月＝兄弟）
 function tjSS(k) {
   const male = !(CH && CH.sex === 0);
@@ -385,7 +397,7 @@ function tjInfo() {
   const pos = [];
   P.forEach((q, i) => { if (!q) return; if (i !== 2 && ss.includes(B.shishen(dm, q[0]))) pos.push('g' + i); if (ss.includes(B.zss(dm, q[1]))) pos.push('z' + i); });
   let note = `${TJ[S.tj][0]}睇${ss.join('、')}（${vdm}）`;
-  if (!pos.length) { (GONG[S.tj] || []).forEach(i => { if (P[i]) { if (i !== 2) pos.push('g' + i); pos.push('z' + i); } }); note += '；原局冇呢粒星，盲派改睇宮位'; }
+  if (!pos.length && GONG[S.tj]) { GONG[S.tj].forEach(i => { if (P[i]) { if (i !== 2) pos.push('g' + i); pos.push('z' + i); } }); note += '；原局冇呢粒星，盲派改睇宮位'; }
   return { label: TJ[S.tj][0], vdm, pos, note };
 }
 let ZP = null, TJI = null;
@@ -425,6 +437,7 @@ const gzHtml = gz => gz ? `<span class="w${B.gw(gz[0])}">${gz[0]}</span><span cl
 const LS = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const LSset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
 const S = Object.assign({ tab: 'cal', mode: 'j', pred: true, cat: '', theme: '', seen: false, hl: 'stat', tj: 'self', gsc: [''], den: 'std', hide: [], wk: 0, hol: true, ny: 'lc' }, LS('wc-ui') || {});
+if (WHO_OLD[S.tj]) S.tj = WHO_OLD[S.tj];
 let showIntro = !S.seen;
 if (S.theme) document.documentElement.dataset.theme = S.theme;
 S.sel = today(); S.anchor = S.sel;
@@ -942,8 +955,8 @@ function bigFormView() {
     <p class="hint" style="margin:8px 0 4px">有幾大件事？大事超過日常五星，算 6 至 10 分${f.type ? '（已按類型預設，可以改）' : ''}<b class="c${lvl(v)}" style="float:right">${v ? (v > 0 ? '好' : '壞') + Math.abs(v) : ''}</b></p>
     <div class="rs">${[10, 9, 8, 7, 6].map(k => `<button type="button" class="rt bd big${v <= -k ? ' on' : ''}" data-bigv="${-k}" aria-label="壞${k}">💥</button>`).join('')}<span class="mid"></span>${[6, 7, 8, 9, 10].map(k => `<button type="button" class="rt gd big${v >= k ? ' on' : ''}" data-bigv="${k}" aria-label="好${k}">🌟</button>`).join('')}</div>
     <input type="text" id="bgN" maxlength="300" placeholder="備註（例如：膽石手術、阿爺過身）" value="${esc(f.note || '')}" style="margin-top:8px">
-    <p class="hint" style="margin:8px 0 4px">件事關於邊個／邊樣？（用嗰粒十神做太極點計好壞；例如父親中風揀父親＝偏財，讀書大進步揀學業＝印，自己撞車揀自己＝日干）</p>
-    <div class="chips">${Object.keys(TJ).map(k => { const cur = f.who || whoGuess({ cat: f.type, note: f.note, big: true }); return `<button type="button" class="chip" data-bigwho="${k}" aria-pressed="${cur === k}">${whoLab(k)}</button>`; }).join('')}</div>
+    <p class="hint" style="margin:8px 0 4px">件事關於邊個／邊樣？可以揀多個，每個都用嗰粒十神做太極點計好壞（例如父母離婚揀父親＋母親，考入名校揀正印＋七殺，自己撞車揀自己＝日干）</p>
+    <div class="chips">${(() => { const cur = f.who || whoGuess({ cat: f.type, note: f.note, big: true }); return Object.keys(TJ).map(k => `<button type="button" class="chip${SS10.includes(k) ? ' sm' : ''}" data-bigwho="${k}" aria-pressed="${cur.includes(k)}">${whoLab(k)}</button>`).join(''); })()}</div>
     <div class="row" style="margin-top:10px"><button class="btn pri" data-bigsave>儲存</button><button class="btn" data-bigclose>取消</button></div></div></div>`;
 }
 function keepBig() { if (!bigForm) return; const g = id => $(id) && $(id).value; bigForm.day = g('bgD') || bigForm.day; bigForm.prec = g('bgP') || bigForm.prec; bigForm.note = $('bgN') ? $('bgN').value : bigForm.note; const own = ($('bgT') && $('bgT').value.trim()) || ''; if (own) bigForm.type = own; }
@@ -1028,7 +1041,7 @@ function meView() {
   const bigs = D.events.filter(e => e.big).sort((a, b) => a.day < b.day ? 1 : -1);
   const bigCard = `<div class="card"><h3>📌 人生大事</h3><p class="hint">諗返你人生特別好或者特別差嘅日子，例如做手術、出意外、親人有事、結婚、生仔、升職、升學、移民。呢啲日子最有參考價值，加得越多，統計越快準。唔記得確實日子，揀「只知月份」或者「只知年份」都得。</p>
     <button class="btn pri" data-bigadd="">＋ 加人生大事</button>
-    ${bigs.length ? `<table class="st" style="margin-top:8px">${bigs.map(e => `<tr><td class="n">${e.prec === 'y' ? e.day.slice(0, 4) : e.prec === 'm' ? e.day.slice(0, 7) : e.day}</td><td>${(BIG[e.cat] || [])[2] || '📌'} ${esc(evTitle(e)[0])}${evTitle(e)[1] ? ` <span class="hint">${esc(evTitle(e)[1])}</span>` : ''}<br>${evGzHtml(e)}<br>${whoSel(e.id, whoOf(e), !e.who)}</td><td class="v c${lvl(e.score)}">${e.score == null ? (() => { const g = scoreGuess(e); return `<select class="whos" data-evsc="${e.id}" aria-label="評分"><option value="">未評分</option>${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1, -2, -3, -4, -5, -6, -7, -8, -9, -10].map(v => `<option value="${v}">${v > 0 ? '+' : ''}${v}${v === g ? '（建議）' : ''}</option>`).join('')}</select>`; })() : (e.score > 0 ? '+' : '') + e.score}</td><td><button class="btn sm" data-bigdel="${e.id}">刪</button></td></tr>`).join('')}</table>` : ''}</div>`;
+    ${bigs.length ? `<table class="st" style="margin-top:8px">${bigs.map(e => `<tr><td class="n">${e.prec === 'y' ? e.day.slice(0, 4) : e.prec === 'm' ? e.day.slice(0, 7) : e.day}</td><td>${(BIG[e.cat] || [])[2] || '📌'} ${esc(evTitle(e)[0])}${evTitle(e)[1] ? ` <span class="hint">${esc(evTitle(e)[1])}</span>` : ''}<br>${evGzHtml(e)}<br>${whoTags(e)}</td><td class="v c${lvl(e.score)}">${e.score == null ? (() => { const g = scoreGuess(e); return `<select class="whos" data-evsc="${e.id}" aria-label="評分"><option value="">未評分</option>${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1, -2, -3, -4, -5, -6, -7, -8, -9, -10].map(v => `<option value="${v}">${v > 0 ? '+' : ''}${v}${v === g ? '（建議）' : ''}</option>`).join('')}</select>`; })() : (e.score > 0 ? '+' : '') + e.score}</td><td><button class="btn sm" data-bigdel="${e.id}">刪</button></td></tr>`).join('')}</table>` : ''}</div>`;
   return `${bigCard}<div class="card"><h3>出生資料</h3>${four}
     <div class="row"><input type="text" id="pN" class="grow" maxlength="60" placeholder="名（例如：我自己）" value="${esc(pr.name || '')}"></div>
     <div class="row" style="margin-top:6px"><input type="date" id="pD" class="grow" value="${dv}"><input type="time" id="pT" class="grow" value="${tv}" ${b.noT ? 'disabled' : ''}></div>
@@ -1080,7 +1093,10 @@ document.addEventListener('click', async e => {
   else if ('needbirth' in ds) { toast('先去「我嘅盤」填出生日期，統計、子平、盲派先計到'); S.tab = 'me'; saveUi(); render(); scrollTo(0, 0); }
   else if (ds.hl) { if (S.pred && S.hl === ds.hl) S.pred = false; else { S.pred = true; S.hl = ds.hl; } saveUi(); render(); }
   else if (ds.bigadd != null) { bigForm = { day: ds.bigadd || '', prec: 'd', type: '', score: null, note: '' }; render(); }
-  else if (ds.bigwho) { keepBig(); bigForm.who = ds.bigwho; render(); }
+  else if (ds.bigwho) { keepBig(); const cur = bigForm.who || whoGuess({ cat: bigForm.type, note: bigForm.note, big: true }); const k = ds.bigwho; let n = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k); if (!n.length) n = ['self']; bigForm.who = n; render(); }
+  else if (ds.whoedit) { S.whoEdit = S.whoEdit === ds.whoedit ? null : ds.whoedit; render(); }
+  else if (ds.whot) { const ev = D.events.find(x => String(x.id) === ds.whoid); if (!ev) return; const cur = whoOf(ev), k = ds.whot; let n = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k); if (!n.length) n = ['self']; ev.who = whoStr(n);
+    if (user) { const r = await sb.from('diary_events').update({ who: ev.who }).eq('id', ev.id); if (r.error) toast('儲存失敗：' + r.error.message); } else localSave(); recalc(); render(); }
   else if ('bigall' in ds) { e.preventDefault(); keepBig(); bigForm.cat = null; render(); }
   else if (ds.bigcat) { bigForm = { day: S.sel, prec: 'd', type: '', score: null, note: '', cat: ds.bigcat }; render(); }
   else if (ds.bigtype || ds.bigv != null) {
@@ -1096,7 +1112,7 @@ document.addEventListener('click', async e => {
     if (f.score == null) return toast('揀有幾好或者幾差');
     const day = f.prec === 'y' ? f.day.slice(0, 4) + '-07-01' : f.prec === 'm' ? f.day.slice(0, 7) + '-15' : f.day;
     t.disabled = true;
-    if (await setRating(day, f.type, f.score, f.note, { prec: f.prec, big: true, who: f.who || whoGuess({ cat: f.type, note: f.note, big: true }) })) { bigForm = null; toast('已加入人生大事'); render(); } else t.disabled = false;
+    if (await setRating(day, f.type, f.score, f.note, { prec: f.prec, big: true, who: whoStr(f.who || whoGuess({ cat: f.type, note: f.note, big: true })) })) { bigForm = null; toast('已加入人生大事'); render(); } else t.disabled = false;
   }
   else if (ds.bigdel) { if (confirm('刪除呢件人生大事？')) { await delEvent(ds.bigdel); render(); } }
   else if ('intro' in ds) { showIntro = true; render(); scrollTo(0, 0); }
@@ -1164,10 +1180,7 @@ document.addEventListener('change', async e => {
   else if (t.matches('[data-pick]') && t.value) { S.sel = S.anchor = t.value; render(); }
   else if (t.matches('[data-tj]')) { S.tj = t.value; saveUi(); recalc(); render(); }
   else if (t.matches('[data-evsc]')) { const ev = D.events.find(x => String(x.id) === t.dataset.evsc); if (!ev || t.value === '') return;
-    if (await setRating(ev.day, ev.cat, +t.value, ev.note || '', { prec: ev.prec || 'd', big: true, who: whoOf(ev) })) { render(); toast('已評分'); } }
-  else if (t.matches('[data-evwho]')) { const ev = D.events.find(x => String(x.id) === t.dataset.evwho); if (!ev) return; ev.who = t.value;
-    if (user) { const r = await sb.from('diary_events').update({ who: t.value }).eq('id', ev.id); if (r.error) toast('儲存失敗：' + r.error.message); } else localSave();
-    recalc(); render(); toast('已改做：' + whoLab(t.value)); }
+    if (await setRating(ev.day, ev.cat, +t.value, ev.note || '', { prec: ev.prec || 'd', big: true, who: whoParse(ev.who).length ? ev.who : null })) { render(); toast('已評分'); } }
   else if (t.id === 'pNoT') $('pT').disabled = t.checked;
   else if (t.matches('[data-import]') && t.files[0]) {
     try {
