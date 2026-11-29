@@ -293,11 +293,11 @@ tr.skr{cursor:pointer}tr.skr td:first-child::after{content:' ›';color:var(--mu
 // 出錯時顯示提示同「重新載入」掣（多數係瀏覽器用緊舊檔案）
 window.addEventListener('error', e => { const d = document.getElementById('app'); if (d && !document.getElementById('errbar')) d.insertAdjacentHTML('afterbegin', `<div id="errbar" class="card" style="border-color:var(--bad)"><b>載入出錯</b>：${String(e.message || e).replace(/[<>&]/g, '')}<br><button class="btn pri" onclick="location.reload(true)">重新載入</button> <span class="hint">如果仍然出錯，請截圖畀我哋。</span></div>`); });
 </script>
-<script src="lunar-1.7.7.js?v=202611291745"></script>
-<script src="engine.js?v=202611291745"></script>
-<script src="core.js?v=202611291745"></script>
-<script src="s2t.js?v=202611291745"></script>
-<script src="config.js?v=202611291745"></script>
+<script src="lunar-1.7.7.js?v=202611291750"></script>
+<script src="engine.js?v=202611291750"></script>
+<script src="core.js?v=202611291750"></script>
+<script src="s2t.js?v=202611291750"></script>
+<script src="config.js?v=202611291750"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
@@ -339,7 +339,7 @@ let bigForm = null;   // {day, prec, type, score, note}
 // ---------- 三種推算模式（統計、子平、盲派）同太極點 ----------
 const HL = { stat: '統計', zp: '子平', mp: '盲派' };
 // 太極點：預設日主；可以轉去六親星（男女唔同）
-const TJ = { self: ['日主（自己）'], father: ['父親', ['偏財']], mother: ['母親', ['正印', '偏印']], spouse: ['配偶', null], kids: ['子女', null], sib: ['兄弟姊妹', ['比肩', '劫財']],
+const TJ = { self: ['日主（自己）'], father: ['父親', ['偏財']], mother: ['母親', ['正印']], spouse: ['配偶', null], kids: ['子女', null], sib: ['兄弟姊妹', ['比肩', '劫財']],
   study: ['學業／文書', ['正印', '偏印']], wealth: ['錢財', ['正財', '偏財']], career: ['事業／官職', ['正官', '七殺']], talent: ['才華／表達', ['食神', '傷官']] };
 // 事件係關於邊個／邊樣嘢（太極點）；冇揀就由文字估：先睇六親，再睇事類，其餘（意外、撞車、病、手術）當自己（日主）
 function whoGuess(e) {
