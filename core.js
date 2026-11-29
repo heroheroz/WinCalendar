@@ -125,8 +125,9 @@
   }
 
   // 一日嘅所有統計特徵
-  function features(info, P) {
-    const dm = P && P[2] ? P[2][0] : null, f = [];
+  // vdm：太極點（例如睇父親用偏財嗰粒干做「日主」計十神）
+  function features(info, P, vdm) {
+    const dm = P && P[2] ? (vdm || P[2][0]) : null, f = [];
     f.push('日干:' + info.gz[0], '日支:' + info.gz[1], '日柱:' + info.gz, '流月:' + info.mgz, '流年:' + info.ygz);
     if (dm) {
       f.push('日干十神:' + shishen(dm, info.gz[0]), '日支十神:' + zss(dm, info.gz[1]), '流月十神:' + shishen(dm, info.mgz[0]) + '／' + zss(dm, info.mgz[1]));
@@ -139,14 +140,14 @@
   }
 
   // 統計：每個特徵嘅次數、總分、好事數、壞事數；cat 揀咗就只計嗰類
-  function stats(events, P, cat) {
+  function stats(events, P, cat, vdm) {
     const m = new Map(), cache = {};
     events.forEach(e => {
       if (cat && (typeof cat === 'function' ? !cat(e) : e.cat !== cat)) return;
       if (e.score == null) return;   // 0 = 冇乜特別，都要計（係對照）
       // 只知月份：淨計流月、流年；只知年份：淨計流年（唔計流日，免得拉歪）
       const ck = e.day + (e.prec || 'd');
-      const fs = cache[ck] || (cache[ck] = features(dayInfo(e.day), P).filter(k => e.prec === 'y' ? /流年/.test(k) : e.prec === 'm' ? /流年|流月/.test(k) : true));
+      const fs = cache[ck] || (cache[ck] = features(dayInfo(e.day), P, vdm).filter(k => e.prec === 'y' ? /流年/.test(k) : e.prec === 'm' ? /流年|流月/.test(k) : true));
       fs.forEach(k => {
         const s = m.get(k) || { k, n: 0, sum: 0, good: 0, bad: 0 };
         s.n++; s.sum += e.score; if (e.score > 0) s.good++; else if (e.score < 0) s.bad++; else s.flat = (s.flat || 0) + 1;
@@ -157,8 +158,8 @@
     return m;
   }
   // 預估：呢日每個有 ≥2 次記錄嘅特徵，用收縮咗嘅平均（sum/(n+2)）再平均
-  function predict(info, P, st) {
-    const hits = features(info, P).map(k => st.get(k)).filter(s => s && s.n >= 2);
+  function predict(info, P, st, vdm) {
+    const hits = features(info, P, vdm).map(k => st.get(k)).filter(s => s && s.n >= 2);
     if (!hits.length) return null;
     const w = hits.reduce((a, s) => a + s.n, 0);
     return { v: hits.reduce((a, s) => a + s.eff * s.n, 0) / w, hits: hits.sort((a, b) => Math.abs(b.eff) - Math.abs(a.eff)) };

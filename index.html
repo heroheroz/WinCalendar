@@ -271,7 +271,8 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);font-weight:700}
 @media (min-width:760px){.two{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;align-items:start}.kc{min-height:104px}}
 #tabs [hidden]{display:none!important}
 tr.skr{cursor:pointer}tr.skr td:first-child::after{content:' ›';color:var(--muted)}tr.skr.op td:first-child::after{content:' ⌄'}tr.skd td{padding:2px 0 10px!important}
-.sevl{display:flex;flex-direction:column;gap:4px}.sev{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:.9rem}.sev.sbig{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}.sev .sd{color:var(--muted);font-variant-numeric:tabular-nums}.evgz{display:inline-flex;flex-wrap:wrap;gap:2px 10px;font-size:.95rem}.evgz b{font-weight:700}.evgz small{color:var(--muted);font-size:.72rem;margin-left:1px}
+.sevl{display:flex;flex-direction:column;gap:4px}.sev{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:.9rem}.sev.sbig{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}.sev .sd{color:var(--muted);font-variant-numeric:tabular-nums}.whos{width:auto;font-size:.82rem;padding:2px 6px;margin-top:4px}
+.evgz{display:inline-flex;flex-wrap:wrap;gap:2px 10px;font-size:.95rem}.evgz b{font-weight:700}.evgz small{color:var(--muted);font-size:.72rem;margin-left:1px}
 .sev .sc{flex:1}.sev .sg{flex-basis:100%;font-size:1rem;letter-spacing:.02em}.sev .sg b{font-weight:700}.sev .sg small{color:var(--muted);margin:0 6px 0 1px;font-size:.75rem}.sev .sevn{flex-basis:100%;color:var(--muted);font-size:.85rem}
 .adm table{width:100%;border-collapse:collapse;font-size:.88rem}.adm th,.adm td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.adm th:first-child,.adm td:first-child{text-align:left}
 .adm .tw{overflow-x:auto}.adm .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.adm .kpi div{border:1px solid var(--line);border-radius:10px;padding:8px}.adm .kpi b{font-size:1.4rem;display:block}
@@ -292,11 +293,11 @@ tr.skr{cursor:pointer}tr.skr td:first-child::after{content:' ›';color:var(--mu
 // 出錯時顯示提示同「重新載入」掣（多數係瀏覽器用緊舊檔案）
 window.addEventListener('error', e => { const d = document.getElementById('app'); if (d && !document.getElementById('errbar')) d.insertAdjacentHTML('afterbegin', `<div id="errbar" class="card" style="border-color:var(--bad)"><b>載入出錯</b>：${String(e.message || e).replace(/[<>&]/g, '')}<br><button class="btn pri" onclick="location.reload(true)">重新載入</button> <span class="hint">如果仍然出錯，請截圖畀我哋。</span></div>`); });
 </script>
-<script src="lunar-1.7.7.js?v=202611291700"></script>
-<script src="engine.js?v=202611291700"></script>
-<script src="core.js?v=202611291700"></script>
-<script src="s2t.js?v=202611291700"></script>
-<script src="config.js?v=202611291700"></script>
+<script src="lunar-1.7.7.js?v=202611291730"></script>
+<script src="engine.js?v=202611291730"></script>
+<script src="core.js?v=202611291730"></script>
+<script src="s2t.js?v=202611291730"></script>
+<script src="config.js?v=202611291730"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
@@ -338,7 +339,26 @@ let bigForm = null;   // {day, prec, type, score, note}
 // ---------- 三種推算模式（統計、子平、盲派）同太極點 ----------
 const HL = { stat: '統計', zp: '子平', mp: '盲派' };
 // 太極點：預設日主；可以轉去六親星（男女唔同）
-const TJ = { self: ['日主（自己）'], father: ['父親', ['偏財']], mother: ['母親', ['正印', '偏印']], spouse: ['配偶', null], kids: ['子女', null], sib: ['兄弟姊妹', ['比肩', '劫財']] };
+const TJ = { self: ['日主（自己）'], father: ['父親', ['偏財']], mother: ['母親', ['正印', '偏印']], spouse: ['配偶', null], kids: ['子女', null], sib: ['兄弟姊妹', ['比肩', '劫財']],
+  study: ['學業／文書', ['正印', '偏印']], wealth: ['錢財', ['正財', '偏財']], career: ['事業／官職', ['正官', '七殺']], talent: ['才華／表達', ['食神', '傷官']] };
+// 事件係關於邊個／邊樣嘢（太極點）；冇揀就由文字估：先睇六親，再睇事類，其餘（意外、撞車、病、手術）當自己（日主）
+function whoGuess(e) {
+  const t = (e.note || '') + ' ' + (e.cat || '');
+  if (/父親|爸|老豆|阿爹|家父/.test(t)) return 'father';
+  if (/母親|媽|阿母|家母/.test(t)) return 'mother';
+  if (/老婆|太太|妻|老公|丈夫|配偶|結婚|離婚|拍拖|分手|女友|男友/.test(t)) return 'spouse';
+  if (/生仔|生女|兒子|女兒|子女|囝|BB|懷孕/.test(t)) return 'kids';
+  if (/兄|弟|姊|姐|妹/.test(t)) return 'sib';
+  if (/撞車|意外|入院|醫院|手術|病|受傷|生蛇/.test(t)) return 'self';
+  if (/讀|學|考試|碩士|大學|畢業|升學|文憑|證書/.test(t)) return 'study';
+  if (/買樓|破財|發財|賺|錢|加人工|投資|蝕/.test(t)) return 'wealth';
+  if (/工|升職|失業|事業|老細|官非|職/.test(t)) return 'career';
+  return 'self';
+}
+const whoOf = e => e.who || (e.big ? whoGuess(e) : 'self');
+const whoLab = k => { const ss = tjSS(k); return k === 'self' ? '自己（日主）' : `${TJ[k][0]}（${ss ? ss.join('／') : ''}）`; };
+const whoSel = (id, cur, guess) => `<select class="whos" data-evwho="${id}" aria-label="關於邊個">${Object.keys(TJ).map(k => `<option value="${k}"${cur === k ? ' selected' : ''}>${k === 'self' ? '自己（日主）' : TJ[k][0]}${guess && cur === k ? '（估）' : ''}</option>`).join('')}</select>`;
+const evMatch = e => whoOf(e) === (S.tj || 'self');
 const GONG = { father: [0, 1], mother: [0, 1], spouse: [2], kids: [3], sib: [1] };   // 原局冇呢粒星就睇宮位（年月＝父母、日支＝配偶、時＝子女、月＝兄弟）
 function tjSS(k) {
   const male = !(CH && CH.sex === 0);
@@ -372,7 +392,7 @@ function mpOf(ymd) {
 // 每日分數：>0 好日（底色綠），<0 唔好（底色紅）
 function dayScore(i) {
   if (!P) return null;
-  if (S.hl === 'stat') { const p = B.predict(i, P, ST); return p ? p.v : null; }
+  if (S.hl === 'stat') { const p = B.predict(i, P, ST, TJI.vdm); return p ? p.v : null; }
   if (S.hl === 'zp') { const f = CH ? B.flowOf(CH, i.ymd).find(c => c.h === '大運') : null, z = B.zpDay(i, ZP, f && f.gz); return z ? z.v : null; }
   if (S.hl === 'mp') { const m = mpOf(i.ymd); return m ? m.v : null; }
   return null;
@@ -416,7 +436,7 @@ async function loadAdmin() {
   ADM = r.error ? { err: r.error.message } : r.data; if (S.tab === 'adm') render();
 }
 let CH = null;
-function recalc() { CH = D.profile && D.profile.birth ? B.chartOf(D.profile.birth) : null; P = CH ? CH.P : null; ST = B.stats(D.events, P, S.cat); TJI = tjInfo(); ZP = P ? B.ziping(P, TJI.vdm) : null; }
+function recalc() { CH = D.profile && D.profile.birth ? B.chartOf(D.profile.birth) : null; P = CH ? CH.P : null; TJI = tjInfo(); ST = B.stats(D.events.filter(evMatch), P, S.cat, TJI.vdm); ZP = P ? B.ziping(P, TJI.vdm) : null; }
 
 // ---------- 資料（登入用 Supabase，未登入存本機） ----------
 const cloudOk = window.WC_CLOUD && window.WC_CLOUD.url && window.supabase;
@@ -427,7 +447,7 @@ async function loadAll() {
   if (!user) { localLoad(); recalc(); render(); tearOnOpen(); if (!opened) { opened = true; logUse('open'); } if (isAdmin) { isAdmin = false; $('admTab').hidden = true; } return; }
   const [p, e] = await Promise.all([
     sb.from('diary_profiles').select('*').maybeSingle(),
-    sb.from('diary_events').select('id,day,cat,score,note,prec,big,created_at').order('day')
+    sb.from('diary_events').select('id,day,cat,score,note,prec,big,who,created_at').order('day')
   ]);
   if (p.error || e.error) { toast('讀取失敗：' + (p.error || e.error).message); return; }
   D = { profile: p.data, events: e.data || [] };
@@ -436,8 +456,8 @@ async function loadAll() {
   if (loc && ((loc.events || []).length || loc.profile) && confirm(`呢部機有 ${(loc.events || []).length} 項未登入時記低嘅事件${loc.profile ? '同出生資料' : ''}，要唔要上傳去你個帳號？`)) {
     if (loc.profile && !D.profile) await saveProfile(loc.profile, true);
     if ((loc.events || []).length) {
-      const rows = loc.events.map(x => ({ user_id: user.id, day: x.day, cat: x.cat || '整體', score: x.score ?? null, note: x.note || null, prec: x.prec || 'd', big: !!x.big }));
-      const r = await sb.from('diary_events').upsert(rows, { onConflict: 'user_id,day,cat' }).select('id,day,cat,score,note,prec,big,created_at');
+      const rows = loc.events.map(x => ({ user_id: user.id, day: x.day, cat: x.cat || '整體', score: x.score ?? null, note: x.note || null, prec: x.prec || 'd', big: !!x.big, who: x.who || null }));
+      const r = await sb.from('diary_events').upsert(rows, { onConflict: 'user_id,day,cat' }).select('id,day,cat,score,note,prec,big,who,created_at');
       if (r.error) toast('上傳失敗：' + r.error.message); else D.events.push(...r.data);
     }
     localStorage.removeItem('wc-data');
@@ -473,7 +493,7 @@ async function setRating(day, cat, score, note, ex = {}) {
     else D.events.push(Object.assign({ id: 'l' + Date.now() + Math.random().toString(36).slice(2, 6), day, cat, score, note, prec: 'd', big: false, created_at: new Date().toISOString() }, ex));
     localSave();
   } else {
-    const r = await sb.from('diary_events').upsert(Object.assign({ user_id: user.id, day, cat, score, note: note || null }, ex), { onConflict: 'user_id,day,cat' }).select('id,day,cat,score,note,prec,big,created_at').single();
+    const r = await sb.from('diary_events').upsert(Object.assign({ user_id: user.id, day, cat, score, note: note || null }, ex), { onConflict: 'user_id,day,cat' }).select('id,day,cat,score,note,prec,big,who,created_at').single();
     if (r.error) { toast('儲存失敗：' + r.error.message); return false; }
     const i = D.events.findIndex(x => x.id === r.data.id); if (i >= 0) D.events[i] = r.data; else D.events.push(r.data);
   }
@@ -731,7 +751,7 @@ const SS1 = { 比肩: '比', 劫財: '劫', 食神: '食', 傷官: '傷', 偏財
 function gzStatHtml() {
   // 揀顯示邊幾條分數：'' = 合計（所有範疇），其他 = 個別範疇；可以揀多條
   const sel = (S.gsc && S.gsc.length ? S.gsc : ['']).filter(k => k === '' || myCats().includes(k));
-  const stOf = k => k === '' ? B.stats(D.events, P, null) : B.stats(D.events, P, e => catOf(e) === k);
+  const stOf = k => k === '' ? B.stats(D.events.filter(evMatch), P, null, TJI.vdm) : B.stats(D.events.filter(evMatch), P, e => catOf(e) === k, TJI.vdm);
   const sts = sel.map(k => ({ k, m: stOf(k) })), one = sts.length === 1;
   const n = D.events.filter(e => e.score != null).length;
   const bar = st => { const g = st.good / st.n * 100, f = (st.flat || 0) / st.n * 100; return `<span class="gsb"><i style="width:${g}%;background:var(--good)"></i><i style="width:${f}%;background:var(--muted)"></i><i style="flex:1;background:var(--bad)"></i></span>`; };
@@ -777,7 +797,7 @@ function bigComboHtml() {
   }).join('');
   // 重複出現嘅特徵（≥2 件大事）
   const cnt = new Map();
-  bigs.forEach(e => { const i = B.dayInfo(e.day); B.features(i, P).filter(k => e.prec === 'y' ? /流年/.test(k) : e.prec === 'm' ? /流年|流月/.test(k) : true).forEach(k => { const c = cnt.get(k) || { k, good: [], bad: [] }; (e.score > 0 ? c.good : c.bad).push(e.cat); cnt.set(k, c); }); });
+  bigs.filter(evMatch).forEach(e => { const i = B.dayInfo(e.day); B.features(i, P, TJI.vdm).filter(k => e.prec === 'y' ? /流年/.test(k) : e.prec === 'm' ? /流年|流月/.test(k) : true).forEach(k => { const c = cnt.get(k) || { k, good: [], bad: [] }; (e.score > 0 ? c.good : c.bad).push(e.cat); cnt.set(k, c); }); });
   const rep = [...cnt.values()].filter(c => c.good.length + c.bad.length >= 2 && !/五行/.test(c.k)).sort((a, b) => (b.good.length + b.bad.length) - (a.good.length + a.bad.length)).slice(0, 12);
   return `<div style="margin-top:10px"><b>📌 人生大事嘅干支組合</b> <span class="hint">撳干支可以標記做你嘅好／壞組合</span>
     <table class="st cbt"><tr class="hint"><td>日子</td><td>大事</td><td>流年</td><td>流月</td><td>流日</td></tr>${rows}</table>
@@ -825,7 +845,7 @@ function dayView() {
   const relHtml = (gz, l) => { const r = B.relations(gz, l, P); return r.length ? `<div class="rels">${r.map(x => `<span class="rel r${x.k}">${esc(x.t)}</span>`).join('')}</div>` : '<span class="hint">同原局冇刑沖合害伏吟</span>'; };
   let pred = '';
   if (P && S.pred && S.hl === 'stat') {
-    const p = B.predict(i, P, ST);
+    const p = B.predict(i, P, ST, TJI.vdm);
     pred = p ? `<p><b>統計預估：</b><span class="c${Math.max(-2, Math.min(2, Math.round(p.v)))}"><b>${p.v > 0 ? '+' : ''}${p.v.toFixed(2)}</b></span> <span class="hint">（${p.hits.length} 個有 ≥2 次記錄嘅特徵；最影響：${p.hits.slice(0, 3).map(s => esc(s.k.replace(/^.*?:/, '')) + ' ' + (s.avg > 0 ? '+' : '') + s.avg.toFixed(1)).join('、')}）</span></p>` : `<p class="hint">記多啲事件，就會根據你自己嘅記錄估呢日偏好定偏壞。</p>`;
   }
   const rows = myCats().map(c => {
@@ -860,9 +880,9 @@ const evTitle = e => e.note && e.note.startsWith(e.cat) ? [e.note, ''] : [e.cat,
 // 撳統計某一行：列出有呢個特徵嘅事件（人生大事排先，之後新到舊）
 const FC = new Map();
 function evsOfKey(k) {
-  return D.events.filter(e => e.score != null && (!S.cat || catOf(e) === S.cat)).filter(e => {
-    const ck = e.day + (e.prec || 'd') + (P || []).join();
-    if (!FC.has(ck)) FC.set(ck, B.features(B.dayInfo(e.day), P).filter(x => e.prec === 'y' ? /流年/.test(x) : e.prec === 'm' ? /流年|流月/.test(x) : true));
+  return D.events.filter(e => e.score != null && evMatch(e) && (!S.cat || catOf(e) === S.cat)).filter(e => {
+    const ck = e.day + (e.prec || 'd') + (P || []).join() + TJI.vdm;
+    if (!FC.has(ck)) FC.set(ck, B.features(B.dayInfo(e.day), P, TJI.vdm).filter(x => e.prec === 'y' ? /流年/.test(x) : e.prec === 'm' ? /流年|流月/.test(x) : true));
     return FC.get(ck).includes(k);
   }).sort((a, b) => (b.big - a.big) || (a.big && b.big ? Math.abs(b.score) - Math.abs(a.score) : 0) || (a.day < b.day ? 1 : -1));
 }
@@ -880,9 +900,10 @@ function statRow(s, full) {
   return `<tr data-sk="${esc(s.k)}" data-skf="${full || ''}" class="skr${op ? ' op' : ''}"><td>${full && gname !== '關係' ? `<span class="hint">${gname.replace('日干','流日干').replace('日支','流日支').replace('日柱','流日')}</span> ` : ''}${lab}</td><td style="width:38%"><div class="bar"><i style="background:${col};${a >= 0 ? 'left:50%' : 'right:50%'};width:${w}%"></i></div></td><td class="v ${avgCls(a).replace('s', 'c')}">${a > 0 ? '+' : ''}${a.toFixed(1)}</td><td class="n">${s.n}次 ${s.good}好${s.flat || 0}平${s.bad}壞</td></tr>` + (op ? `<tr class="skd"><td colspan="4">${statEvHtml(s.k)}</td></tr>` : '');
 }
 function statView() {
-  const evs = D.events.filter(e => e.score != null && (!S.cat || catOf(e) === S.cat));
+  const evs = D.events.filter(e => e.score != null && evMatch(e) && (!S.cat || catOf(e) === S.cat));
   const chips = `<div class="chips"><button class="chip" data-fcat="" aria-pressed="${!S.cat}">全部</button>${myCats().map(c => `<button class="chip" data-fcat="${c}" aria-pressed="${S.cat === c}">${CAT_LABEL[c] || c}</button>`).join('')}</div>`;
-  if (!evs.length) return `<div class="card"><h3>統計</h3>${chips}<p class="hint">${S.cat ? '呢個類別' : ''}未有記錄。喺月曆撳一日，畀每個範疇打好壞星，記得越多，統計越準。</p></div>`;
+  const tjBar = `<div class="row" style="margin-top:8px"><span class="hint">太極點：</span><select data-tj style="width:auto">${Object.keys(TJ).map(k => `<option value="${k}"${S.tj === k ? ' selected' : ''}>${whoLab(k)}</option>`).join('')}</select></div><p class="hint" style="margin:4px 0 0">${S.tj && S.tj !== 'self' ? `淨計關於「${TJ[S.tj][0]}」嘅事件，十神由 ${esc(TJI.note || '')} 起計。` : '計關於自己嘅事件同日常評分，十神由日干起計。'}</p>`;
+  if (!evs.length) return `<div class="card"><h3>統計</h3>${chips}${tjBar}<p class="hint">${S.cat ? '呢個類別' : ''}未有記錄。喺月曆撳一日，畀每個範疇打好壞星，記得越多，統計越準。</p></div>`;
   const all = [...ST.values()].filter(s => s.n >= 2 && !/^流年:/.test(s.k));
   const best = all.filter(s => s.eff > 0).sort((a, b) => b.eff - a.eff).slice(0, 8), worst = all.filter(s => s.eff < 0).sort((a, b) => a.eff - b.eff).slice(0, 8);
   const avg = evs.reduce((s, e) => s + e.score, 0) / evs.length;
@@ -890,10 +911,10 @@ function statView() {
     const rows = [...ST.values()].filter(s => s.k.startsWith(g + ':')).sort((a, b) => b.avg - a.avg || b.n - a.n);
     return rows.length ? `<details${g === '關係' || g === '日干十神' ? ' open' : ''}><summary>${t}（${rows.length}）</summary><table class="st">${rows.map(x => statRow(x)).join('')}</table></details>` : '';
   }).join('');
-  return `<div class="card"><h3>統計 · ${evs.length} 項評分，平均 <span class="${avgCls(avg).replace('s', 'c')}">${avg > 0 ? '+' : ''}${avg.toFixed(2)}</span></h3>${chips}
+  return `<div class="card"><h3>統計 · ${evs.length} 項評分，平均 <span class="${avgCls(avg).replace('s', 'c')}">${avg > 0 ? '+' : ''}${avg.toFixed(2)}</span></h3>${chips}${tjBar}
     ${P ? '' : '<p class="hint">未填出生資料：淨係統計到干支，計唔到十神同刑沖合。</p>'}</div>
-    <div class="two"><div class="card"><h3 class="c2">對你最有利（≥2次）</h3>${best.length ? `<table class="st">${best.map(x => statRow(x, 1)).join('')}</table>` : '<p class="hint">未夠數據</p>'}</div>
-    <div class="card"><h3 class="c-2">對你最不利（≥2次）</h3>${worst.length ? `<table class="st">${worst.map(x => statRow(x, 1)).join('')}</table>` : '<p class="hint">未夠數據</p>'}</div></div>
+    <div class="two"><div class="card"><h3 class="c2">對${S.tj && S.tj !== 'self' ? TJ[S.tj][0] : '你'}最有利（≥2次）</h3>${best.length ? `<table class="st">${best.map(x => statRow(x, 1)).join('')}</table>` : '<p class="hint">未夠數據</p>'}</div>
+    <div class="card"><h3 class="c-2">對${S.tj && S.tj !== 'self' ? TJ[S.tj][0] : '你'}最不利（≥2次）</h3>${worst.length ? `<table class="st">${worst.map(x => statRow(x, 1)).join('')}</table>` : '<p class="hint">未夠數據</p>'}</div></div>
     <div class="card">${grp}<p class="hint">平均分＝出現呢個特徵嘅日子，你記低嘅事件平均分（壞 −5 至好 +5）。排「最有利／最不利」時用收縮平均（總分 ÷（次數+2）），次數少嘅會拉近 0，免得一兩件事就當規律。同一日多件事會每件都計。呢個係你自己記錄嘅統計，唔係老師嘅斷法。</p></div>`;
 }
 function bigFormView() {
@@ -908,6 +929,8 @@ function bigFormView() {
     <p class="hint" style="margin:8px 0 4px">有幾大件事？大事超過日常五星，算 6 至 10 分${f.type ? '（已按類型預設，可以改）' : ''}<b class="c${lvl(v)}" style="float:right">${v ? (v > 0 ? '好' : '壞') + Math.abs(v) : ''}</b></p>
     <div class="rs">${[10, 9, 8, 7, 6].map(k => `<button type="button" class="rt bd big${v <= -k ? ' on' : ''}" data-bigv="${-k}" aria-label="壞${k}">💥</button>`).join('')}<span class="mid"></span>${[6, 7, 8, 9, 10].map(k => `<button type="button" class="rt gd big${v >= k ? ' on' : ''}" data-bigv="${k}" aria-label="好${k}">🌟</button>`).join('')}</div>
     <input type="text" id="bgN" maxlength="300" placeholder="備註（例如：膽石手術、阿爺過身）" value="${esc(f.note || '')}" style="margin-top:8px">
+    <p class="hint" style="margin:8px 0 4px">件事關於邊個／邊樣？（用嗰粒十神做太極點計好壞；例如父親中風揀父親＝偏財，讀書大進步揀學業＝印，自己撞車揀自己＝日干）</p>
+    <div class="chips">${Object.keys(TJ).map(k => { const cur = f.who || whoGuess({ cat: f.type, note: f.note, big: true }); return `<button type="button" class="chip" data-bigwho="${k}" aria-pressed="${cur === k}">${whoLab(k)}</button>`; }).join('')}</div>
     <div class="row" style="margin-top:10px"><button class="btn pri" data-bigsave>儲存</button><button class="btn" data-bigclose>取消</button></div></div></div>`;
 }
 function keepBig() { if (!bigForm) return; const g = id => $(id) && $(id).value; bigForm.day = g('bgD') || bigForm.day; bigForm.prec = g('bgP') || bigForm.prec; bigForm.note = $('bgN') ? $('bgN').value : bigForm.note; const own = ($('bgT') && $('bgT').value.trim()) || ''; if (own) bigForm.type = own; }
@@ -992,7 +1015,7 @@ function meView() {
   const bigs = D.events.filter(e => e.big).sort((a, b) => a.day < b.day ? 1 : -1);
   const bigCard = `<div class="card"><h3>📌 人生大事</h3><p class="hint">諗返你人生特別好或者特別差嘅日子，例如做手術、出意外、親人有事、結婚、生仔、升職、升學、移民。呢啲日子最有參考價值，加得越多，統計越快準。唔記得確實日子，揀「只知月份」或者「只知年份」都得。</p>
     <button class="btn pri" data-bigadd="">＋ 加人生大事</button>
-    ${bigs.length ? `<table class="st" style="margin-top:8px">${bigs.map(e => `<tr><td class="n">${e.prec === 'y' ? e.day.slice(0, 4) : e.prec === 'm' ? e.day.slice(0, 7) : e.day}</td><td>${(BIG[e.cat] || [])[2] || '📌'} ${esc(evTitle(e)[0])}${evTitle(e)[1] ? ` <span class="hint">${esc(evTitle(e)[1])}</span>` : ''}<br>${evGzHtml(e)}</td><td class="v c${lvl(e.score)}">${e.score > 0 ? '+' : ''}${e.score ?? ''}</td><td><button class="btn sm" data-bigdel="${e.id}">刪</button></td></tr>`).join('')}</table>` : ''}</div>`;
+    ${bigs.length ? `<table class="st" style="margin-top:8px">${bigs.map(e => `<tr><td class="n">${e.prec === 'y' ? e.day.slice(0, 4) : e.prec === 'm' ? e.day.slice(0, 7) : e.day}</td><td>${(BIG[e.cat] || [])[2] || '📌'} ${esc(evTitle(e)[0])}${evTitle(e)[1] ? ` <span class="hint">${esc(evTitle(e)[1])}</span>` : ''}<br>${evGzHtml(e)}<br>${whoSel(e.id, whoOf(e), !e.who)}</td><td class="v c${lvl(e.score)}">${e.score > 0 ? '+' : ''}${e.score ?? ''}</td><td><button class="btn sm" data-bigdel="${e.id}">刪</button></td></tr>`).join('')}</table>` : ''}</div>`;
   return `${bigCard}<div class="card"><h3>出生資料</h3>${four}
     <div class="row"><input type="text" id="pN" class="grow" maxlength="60" placeholder="名（例如：我自己）" value="${esc(pr.name || '')}"></div>
     <div class="row" style="margin-top:6px"><input type="date" id="pD" class="grow" value="${dv}"><input type="time" id="pT" class="grow" value="${tv}" ${b.noT ? 'disabled' : ''}></div>
@@ -1044,6 +1067,7 @@ document.addEventListener('click', async e => {
   else if ('needbirth' in ds) { toast('先去「我嘅盤」填出生日期，統計、子平、盲派先計到'); S.tab = 'me'; saveUi(); render(); scrollTo(0, 0); }
   else if (ds.hl) { if (S.pred && S.hl === ds.hl) S.pred = false; else { S.pred = true; S.hl = ds.hl; } saveUi(); render(); }
   else if (ds.bigadd != null) { bigForm = { day: ds.bigadd || '', prec: 'd', type: '', score: null, note: '' }; render(); }
+  else if (ds.bigwho) { keepBig(); bigForm.who = ds.bigwho; render(); }
   else if ('bigall' in ds) { e.preventDefault(); keepBig(); bigForm.cat = null; render(); }
   else if (ds.bigcat) { bigForm = { day: S.sel, prec: 'd', type: '', score: null, note: '', cat: ds.bigcat }; render(); }
   else if (ds.bigtype || ds.bigv != null) {
@@ -1059,7 +1083,7 @@ document.addEventListener('click', async e => {
     if (f.score == null) return toast('揀有幾好或者幾差');
     const day = f.prec === 'y' ? f.day.slice(0, 4) + '-07-01' : f.prec === 'm' ? f.day.slice(0, 7) + '-15' : f.day;
     t.disabled = true;
-    if (await setRating(day, f.type, f.score, f.note, { prec: f.prec, big: true })) { bigForm = null; toast('已加入人生大事'); render(); } else t.disabled = false;
+    if (await setRating(day, f.type, f.score, f.note, { prec: f.prec, big: true, who: f.who || whoGuess({ cat: f.type, note: f.note, big: true }) })) { bigForm = null; toast('已加入人生大事'); render(); } else t.disabled = false;
   }
   else if (ds.bigdel) { if (confirm('刪除呢件人生大事？')) { await delEvent(ds.bigdel); render(); } }
   else if ('intro' in ds) { showIntro = true; render(); scrollTo(0, 0); }
@@ -1126,6 +1150,9 @@ document.addEventListener('change', async e => {
   if (t.matches('[data-noteof]')) { const c = t.dataset.noteof, e = D.events.find(x => x.day === S.sel && x.cat === c); if (await setRating(S.sel, c, e ? e.score : null, t.value)) { toast('備註已存'); if (!t.value.trim()) openNote = null; render(); } }
   else if (t.matches('[data-pick]') && t.value) { S.sel = S.anchor = t.value; render(); }
   else if (t.matches('[data-tj]')) { S.tj = t.value; saveUi(); recalc(); render(); }
+  else if (t.matches('[data-evwho]')) { const ev = D.events.find(x => String(x.id) === t.dataset.evwho); if (!ev) return; ev.who = t.value;
+    if (user) { const r = await sb.from('diary_events').update({ who: t.value }).eq('id', ev.id); if (r.error) toast('儲存失敗：' + r.error.message); } else localSave();
+    recalc(); render(); toast('已改做：' + whoLab(t.value)); }
   else if (t.id === 'pNoT') $('pT').disabled = t.checked;
   else if (t.matches('[data-import]') && t.files[0]) {
     try {
