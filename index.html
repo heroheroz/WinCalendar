@@ -160,6 +160,7 @@ textarea{min-height:64px;resize:vertical}
 .al-main{display:grid;grid-template-columns:62px 1fr 62px;gap:6px;align-items:start;padding:12px 8px;border-radius:12px}
 .al-yj{display:flex;flex-direction:column;align-items:center;gap:6px}
 .al-dia{width:40px;height:40px;display:grid;place-items:center;background:var(--ink);color:var(--pap);transform:rotate(45deg);border-radius:6px;font-family:var(--f-display);font-size:18px}
+.al-yj.ji .al-dia{background:#b3261e}.al-yj.ji .al-vl{color:#b3261e}.lk-x{color:#b3261e}.lk-j{color:var(--ink)}
 .al-dia>i{transform:rotate(-45deg);font-style:normal}
 .al-yj b{font-size:18px}
 .al-vl{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;font-size:15px;border-left:1px dotted var(--ink);border-right:1px dotted var(--ink);padding:4px 6px;width:100%}
@@ -290,11 +291,11 @@ tr.skr{cursor:pointer}tr.skr td:first-child::after{content:' ›';color:var(--mu
 // 出錯時顯示提示同「重新載入」掣（多數係瀏覽器用緊舊檔案）
 window.addEventListener('error', e => { const d = document.getElementById('app'); if (d && !document.getElementById('errbar')) d.insertAdjacentHTML('afterbegin', `<div id="errbar" class="card" style="border-color:var(--bad)"><b>載入出錯</b>：${String(e.message || e).replace(/[<>&]/g, '')}<br><button class="btn pri" onclick="location.reload(true)">重新載入</button> <span class="hint">如果仍然出錯，請截圖畀我哋。</span></div>`); });
 </script>
-<script src="lunar-1.7.7.js?v=202611291640"></script>
-<script src="engine.js?v=202611291640"></script>
-<script src="core.js?v=202611291640"></script>
-<script src="s2t.js?v=202611291640"></script>
-<script src="config.js?v=202611291640"></script>
+<script src="lunar-1.7.7.js?v=202611291650"></script>
+<script src="engine.js?v=202611291650"></script>
+<script src="core.js?v=202611291650"></script>
+<script src="s2t.js?v=202611291650"></script>
+<script src="config.js?v=202611291650"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
@@ -905,7 +906,7 @@ const TC = t => String(t ?? '').replace(/[一-鿿]/g, c => (window.S2T && S2T[c]
 function almanacView() {
   const d = S.sel, so = B.solarOf(d), lu = so.getLunar(), i = B.dayInfo(d), WK = '日一二三四五六';
   const yi = lu.getDayYi().map(TC), ji = lu.getDayJi().map(TC);
-  const col = (h, a) => `<div class="al-yj"><b class="al-dia"><i>${h}</i></b><div class="al-vl">${a.slice(0, 6).map(x => `<span>${x}</span>`).join('')}</div></div>`;
+  const col = (h, a) => `<div class="al-yj${h === '忌' ? ' ji' : ''}"><b class="al-dia"><i>${h}</i></b><div class="al-vl">${a.slice(0, 6).map(x => `<span>${x}</span>`).join('')}</div></div>`;
   const cell = (h, v) => `<div class="al-c"><b>${h}</b><span>${v}</span></div>`;
   const times = lu.getTimes().slice(0, 12).map(t => `<div class="al-t ${t.getTianShenLuck() === '吉' ? 'ji' : 'xi'}"><span>${gzHtml(t.getGanZhi())}</span><b>${TC(t.getTianShenLuck())}</b></div>`).join('');
   // 個人化：用你個盤睇呢日
@@ -923,10 +924,10 @@ function almanacView() {
     <div class="al-main">${col('宜', yi)}<div class="al-day"><div class="al-ym">${i.year}年${i.month}月</div><div class="al-n">${i.day}</div><div class="al-wk">• 星期${WK[i.week]} •</div></div>${col('忌', ji)}</div>
     ${me}
     <div class="al-box">
-      <div class="al-r3">${cell('五行', TC(lu.getDayNaYin()))}${cell('沖煞', `沖${TC(lu.getDayChongShengXiao())}${TC(lu.getDayChongDesc().replace(/[^一-鿿]/g, '').slice(0, 2))} 煞${TC(lu.getDaySha())}`)}${cell('值神', `${TC(lu.getDayTianShen())}<small>（${TC(lu.getDayTianShenType())}${TC(lu.getDayTianShenLuck())}）</small>`)}</div>
+      <div class="al-r3">${cell('五行', TC(lu.getDayNaYin()))}${cell('沖煞', `沖${TC(lu.getDayChongShengXiao())}${TC(lu.getDayChongDesc().replace(/[^一-鿿]/g, '').slice(0, 2))} 煞${TC(lu.getDaySha())}`)}${cell('值神', `${TC(lu.getDayTianShen())}<small class="${/凶/.test(lu.getDayTianShenLuck()) ? 'lk-x' : 'lk-j'}">（${TC(lu.getDayTianShenType())}${TC(lu.getDayTianShenLuck())}）</small>`)}</div>
       <div class="al-pos">${cell('財神', TC(lu.getDayPositionCaiDesc()))}${cell('喜神', TC(lu.getDayPositionXiDesc()))}<div class="al-yy">☯</div>${cell('福神', TC(lu.getDayPositionFuDesc()))}${cell('陽貴', TC(lu.getDayPositionYangGuiDesc()))}</div>
       <div class="al-times"><b class="al-th">時辰<br>吉凶</b><div class="al-tl">${times}</div></div>
-      <div class="al-r5">${cell('建除', TC(lu.getZhiXing()) + '日')}${cell('吉神宜趨', lu.getDayJiShen().slice(0, 6).map(TC).join(' '))}${cell('胎神', TC(lu.getDayPositionTai()))}${cell('凶神宜忌', lu.getDayXiongSha().slice(0, 6).map(TC).join(' '))}${cell('星宿', TC(lu.getXiu() + lu.getZheng() + lu.getAnimal()) + '（' + TC(lu.getXiuLuck()) + '）')}</div>
+      <div class="al-r5">${cell('建除', TC(lu.getZhiXing()) + '日')}${cell('吉神宜趨', lu.getDayJiShen().slice(0, 6).map(TC).join(' '))}${cell('胎神', TC(lu.getDayPositionTai()))}${cell('凶神宜忌', lu.getDayXiongSha().slice(0, 6).map(TC).join(' '))}${cell('星宿', TC(lu.getXiu() + lu.getZheng() + lu.getAnimal()) + `<span class="${/凶/.test(lu.getXiuLuck()) ? 'lk-x' : 'lk-j'}">（${TC(lu.getXiuLuck())}）</span>`)}</div>
       <div class="al-pz"><b>彭祖百忌</b><span>${TC(lu.getPengZuGan())}　${TC(lu.getPengZuZhi())}</span></div>
       <div class="al-r6">${cell('月相', TC(lu.getYueXiang()))}${cell('六曜', TC(lu.getLiuYao()))}${cell('季節', TC(lu.getSeason()))}${cell('物候', TC(lu.getWuHou()))}${cell('候', TC(lu.getHou()))}${cell('全宜', yi.length > 6 ? yi.slice(6).join(' ') : '—')}</div>
     </div>
