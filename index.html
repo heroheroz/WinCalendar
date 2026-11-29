@@ -287,6 +287,7 @@ tr.skr{cursor:pointer}tr.skr td:first-child::after{content:' ›';color:var(--mu
   <button type="button" data-tab="cal"><b>▦</b>月曆</button>
   <button type="button" data-tab="hl"><b>📜</b>黃曆</button>
   <button type="button" data-tab="stat"><b>📊</b>統計</button>
+  <button type="button" data-tab="case"><b>📚</b>命例</button>
   <button type="button" data-tab="me"><b>☯</b>我嘅盤</button>
   <button type="button" data-tab="adm" id="admTab" hidden><b>🛡</b>管理</button>
 </nav>
@@ -668,12 +669,92 @@ function linkBanner() {
   return `<div class="card" style="border-color:var(--acc,#c8102e)"><b>🔗 你喺八字網站有 ${linkPick.length} 個命例，邊個係你自己？</b><p class="hint">揀咗之後出生資料同事件自動匯入，唔使再入過；之後兩邊自動互通。</p><div class="row">${linkPick.map(c => `<button class="btn" data-linkpick="${c.id}">${esc(c.name || '未命名')}（${caseSolar(c.input).y}）</button>`).join('')}<button class="btn sm" data-linknone>都唔係</button></div></div>`;
 }
 
+// ---------- 命例（八字網站 cases 表）：權限由 Supabase RLS 控制：公開嘅登入咗都睇得；私人嘅淨係擁有者睇；淨係擁有者改 ----------
+const CS = { q: '', mine: false, list: null, more: false, loading: false, open: null, ev: null, err: null };
+const CS_PAGE = 40;
+const csQ = q => String(q || '').replace(/[,()%*{}"\\:]/g, ' ').trim().slice(0, 40);
+async function loadCases(append) {
+  if (!user || !sb) return;
+  CS.loading = true; if (!append) { CS.list = null; } render();
+  const from = append && CS.list ? CS.list.length : 0;
+  let q = sb.from('cases').select('id,name,owner,owner_name,tags,private,created_at,y:input->y,sex:input->sex').order('created_at', { ascending: false }).range(from, from + CS_PAGE - 1);
+  if (CS.mine) q = q.eq('owner', user.id);
+  const s = csQ(CS.q); if (s) q = q.or(`name.ilike.%${s}%,owner_name.ilike.%${s}%,tags.cs.{${s}}`);
+  const r = await q;
+  CS.loading = false;
+  if (r.error) { CS.err = r.error.message; CS.list = CS.list || []; }
+  else { CS.err = null; CS.list = (append && CS.list ? CS.list : []).concat(r.data || []); CS.more = (r.data || []).length === CS_PAGE; }
+  if (S.tab === 'case') render();
+}
+async function openCase(id) {
+  const r = await sb.from('cases').select('id,name,owner,owner_name,tags,private,created_at,notes,input').eq('id', id).maybeSingle();
+  if (r.error || !r.data) { toast(r.error ? '讀取失敗：' + r.error.message : '搵唔到呢個命例（可能係私人命例）'); return; }
+  CS.open = r.data; CS.ev = ((r.data.input || {}).events || []).slice();
+  render(); scrollTo(0, 0);
+}
+const csMine = c => !!(user && c && c.owner === user.id);
+function evDate(e) { return e.p === 'y' ? `${e.y}` : e.p && /m/.test(e.p) ? `${e.y}-${B.pad(e.m)}` : `${e.y}-${B.pad(e.m)}-${B.pad(e.d || 1)}`; }
+function evSort(a, b) { return (a.y - b.y) || ((a.m || 0) - (b.m || 0)) || ((a.d || 0) - (b.d || 0)); }
+function caseListView() {
+  const rows = CS.list;
+  const list = !rows ? '<p class="hint">讀取緊…</p>' : !rows.length ? `<p class="hint">${CS.mine ? '你未有自己嘅命例。' : '搵唔到命例。'}</p>`
+    : `<table class="st">${rows.map(c => `<tr data-csopen="${c.id}" style="cursor:pointer"><td>${c.private ? '🔒' : '🌐'}</td><td><b>${esc(c.name || '未命名')}</b>${c.y ? ` <span class="hint">${esc(c.y)}${c.sex === 0 ? ' 女' : c.sex === 1 ? ' 男' : ''}</span>` : ''}<br><span class="hint">${csMine(c) ? '我嘅' : esc(c.owner_name || '')}${(c.tags || []).length ? ' · ' + (c.tags || []).slice(0, 4).map(esc).join('、') : ''}</span></td></tr>`).join('')}</table>
+      ${CS.more ? `<button class="btn sm" data-csmore ${CS.loading ? 'disabled' : ''}>載入更多</button>` : ''}`;
+  return `<div class="card"><h3>📚 命例</h3>
+    <p class="hint">八字網站嘅命例。🌐 公開嘅所有登入咗嘅人都睇得；🔒 私人嘅淨係你自己睇到。淨係命例擁有者先可以修改。</p>
+    <div class="row"><input type="text" id="csQ" class="grow" placeholder="搵名、擁有者或者標籤" value="${esc(CS.q)}" style="width:auto;flex:1"><button class="btn" data-cssearch>搵</button></div>
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-csmine="0" aria-pressed="${!CS.mine}">全部</button><button class="btn sm" data-csmine="1" aria-pressed="${CS.mine}">我嘅命例</button></div>
+    ${CS.err ? `<p class="hint">讀取失敗：${esc(CS.err)}</p>` : ''}${list}</div>`;
+}
+function caseDetailView() {
+  const c = CS.open, inp = c.input || {}, mine = csMine(c);
+  let four = '';
+  if (inp.y) {
+    const b = caseBirth(inp), ch = B.chartOf(b), t = caseSolar(inp);
+    if (ch) four = `<p class="hint" style="text-align:center">${t.y}-${B.pad(t.m)}-${B.pad(t.d)}${inp.noT ? '（時辰不詳）' : ` ${B.pad(t.h)}:${B.pad(t.mi)}`} · ${b.sex === 0 ? '女' : '男'} · ${esc(b.city)}</p>
+      <div class="big4">${['時', '日', '月', '年'].map((h, k) => { const gz = ch.P[3 - k]; return `<div class="pil"><div class="h">${h}柱</div><div class="g">${gzHtml(gz)}</div><div class="s">${gz && k !== 1 ? B.shishen(ch.P[2][0], gz[0]) : k === 1 ? '日主' : ''}</div></div>`; }).join('')}</div>
+      <details><summary>大運（${ch.startAge} 歲起運）</summary><div class="pils">${ch.dys.filter(x => x.gz).map(x => `<div class="pil"><div class="h">${x.y0}</div><div class="g sm">${gzHtml(x.gz)}</div><div class="s">${B.shishen(ch.P[2][0], x.gz[0])}</div></div>`).join('')}</div></details>`;
+  }
+  const evs = CS.ev.map((e, i) => [e, i]).sort((a, b) => evSort(a[0], b[0]));
+  const evTable = evs.length ? `<table class="st">${evs.map(([e, i]) => `<tr><td class="n">${esc(evDate(e))}</td><td>${esc(e.t || '')}${e.dz ? ' <span class="hint">（由日記同步）</span>' : ''}</td>${mine ? `<td>${e.dz ? '' : `<button class="btn sm" data-csevdel="${i}">刪</button>`}</td>` : ''}</tr>`).join('')}</table>` : '<p class="hint">未有事件。</p>';
+  const head = `<div class="row"><button class="btn sm" data-csback>← 返命例列表</button><a class="btn sm" href="${BLIND8}?case=${esc(c.id)}" target="_blank" rel="noopener">喺八字網站開 ↗</a></div>`;
+  if (!mine) return `<div class="card">${head}<h3>${c.private ? '🔒' : '🌐'} ${esc(c.name || '未命名')}</h3><p class="hint">擁有者：${esc(c.owner_name || '—')}${(c.tags || []).length ? ' · 標籤：' + c.tags.map(esc).join('、') : ''}</p>${four}
+    ${c.notes ? `<h3>備註</h3><p style="white-space:pre-wrap">${esc(c.notes)}</p>` : ''}<h3>事件</h3>${evTable}<p class="hint">呢個命例唔係你嘅，只可以睇，唔可以改。</p></div>`;
+  return `<div class="card">${head}<h3>${c.private ? '🔒' : '🌐'} 我嘅命例</h3>${four}
+    <div class="row" style="margin:6px 0"><span>而家係：<b>${c.private ? '🔒 私人（淨係你睇到）' : '🌐 公開（登入咗嘅人都睇得）'}</b></span><button class="btn sm" data-cspriv>${c.private ? '改做公開' : '改做私人'}</button></div>
+    <label>名<input type="text" id="csN" maxlength="60" value="${esc(c.name || '')}"></label>
+    <label style="display:block;margin-top:6px">標籤（用逗號分開）<input type="text" id="csT" value="${esc((c.tags || []).join(', '))}"></label>
+    <label style="display:block;margin-top:6px">備註<textarea id="csNo">${esc(c.notes || '')}</textarea></label>
+    <h3>事件</h3>${evTable}
+    <div class="row" style="margin-top:6px"><input type="text" id="csEd" placeholder="日子：2020 或 2020-05 或 2020-05-17" style="width:auto;flex:1 1 180px"><input type="text" id="csEt" placeholder="發生咩事" style="width:auto;flex:2 1 180px"><button class="btn sm" data-csevadd>＋ 加</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn pri" data-cssave>儲存</button><span class="hint">出生資料請喺八字網站改。</span></div></div>`;
+}
+function caseView() {
+  if (!cloudOk) return '<div class="card"><p class="hint">未設定雲端。</p></div>';
+  if (!user) return `<div class="card"><h3>📚 命例</h3><p class="hint">要用八字網站嘅帳號登入先睇到命例。</p><button class="btn pri" data-tab="me">去登入</button></div>`;
+  if (CS.open) return caseDetailView();
+  if (!CS.list && !CS.loading) loadCases(false);
+  return caseListView();
+}
+async function saveCase(patch, msg) {
+  const c = CS.open; if (!csMine(c)) return toast('淨係命例擁有者先可以改');
+  const r = await sb.from('cases').update(patch).eq('id', c.id).eq('owner', user.id).select('id,name,owner,owner_name,tags,private,created_at,notes,input').maybeSingle();
+  if (r.error || !r.data) { toast('儲存失敗：' + (r.error ? r.error.message : '冇權限')); return false; }
+  CS.open = r.data; CS.ev = ((r.data.input || {}).events || []).slice();
+  if (CS.list) { const i = CS.list.findIndex(x => x.id === c.id); if (i >= 0) CS.list[i] = Object.assign({}, CS.list[i], { name: r.data.name, tags: r.data.tags, private: r.data.private }); }
+  toast(msg || '已儲存'); render(); return true;
+}
+function csKeep() {   // 未撳儲存前保留輸入咗嘅字
+  const c = CS.open; if (!csMine(c) || !$('csN')) return;
+  c.name = $('csN').value; c.notes = $('csNo').value; c.tags = $('csT').value.split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+}
+
 // ---------- 畫面 ----------
 function render() {
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === S.tab));
   document.querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === S.theme));
   $('tabs').hidden = showIntro;
-  $('app').innerHTML = (bigForm ? bigFormView() : '') + (showIntro ? '' : linkBanner()) + (showIntro ? introView() : S.tab === 'cal' ? calView() : S.tab === 'stat' ? statView() : S.tab === 'hl' ? almanacView() : S.tab === 'adm' && isAdmin ? adminView() : meView());
+  $('app').innerHTML = (bigForm ? bigFormView() : '') + (showIntro ? '' : linkBanner()) + (showIntro ? introView() : S.tab === 'cal' ? calView() : S.tab === 'stat' ? statView() : S.tab === 'hl' ? almanacView() : S.tab === 'adm' && isAdmin ? adminView() : S.tab === 'case' ? caseView() : meView());
 }
 const evOf = ymd => D.events.filter(e => e.day === ymd);
 const avgCls = a => 's' + lvl(a);
@@ -1079,7 +1160,7 @@ function meView() {
 // ---------- 撳嘢 ----------
 document.addEventListener('click', async e => {
   if (e.target.matches('[data-bigbg]')) { bigForm = null; render(); return; }
-  const t = e.target.closest('button,[data-day],a[data-bigall],tr[data-sk]'); if (!t) return;
+  const t = e.target.closest('button,[data-day],a[data-bigall],tr[data-sk],tr[data-csopen]'); if (!t) return;
   const ds = t.dataset;
   if (ds.den) { S.den = ds.den; S.hide = []; saveUi(); render(); }
   else if (ds.hide) { const h = S.hide || []; S.hide = h.includes(ds.hide) ? h.filter(x => x !== ds.hide) : h.concat(ds.hide); saveUi(); render(); }
@@ -1121,6 +1202,26 @@ document.addEventListener('click', async e => {
   else if (ds.tab) { S.tab = ds.tab; saveUi(); if (S.tab === 'adm') { if (!ADM || ADM.err) loadAdmin(); } else logUse('tab', { t: S.tab }); render(); scrollTo(0, 0); }
   else if (ds.sk) { const k = ds.sk + (ds.skf ? '#' + ds.skf : ''); S.openStat = S.openStat === k ? null : k; render(); }
   else if ('admreload' in ds) loadAdmin();
+  else if (ds.csopen) openCase(ds.csopen);
+  else if ('csback' in ds) { CS.open = null; render(); }
+  else if ('cssearch' in ds) { CS.q = $('csQ').value; loadCases(false); }
+  else if (ds.csmine) { CS.mine = ds.csmine === '1'; loadCases(false); }
+  else if ('csmore' in ds) loadCases(true);
+  else if ('cspriv' in ds) { const c = CS.open; if (!c.private || confirm('改做公開？所有登入咗嘅人都會睇到呢個命例（出生資料、事件同備註）。')) { t.disabled = true; await saveCase({ private: !c.private }, c.private ? '已改做公開' : '已改做私人'); } }
+  else if (ds.csevdel != null) { csKeep(); CS.ev.splice(+ds.csevdel, 1); render(); }
+  else if ('csevadd' in ds) {
+    csKeep(); const m = $('csEd').value.trim().match(/^(\d{4})(?:[-\/.](\d{1,2})(?:[-\/.](\d{1,2}))?)?$/), tx = $('csEt').value.trim();
+    if (!m) return toast('日子格式：2020、2020-05 或者 2020-05-17');
+    if (!tx) return toast('打低發生咩事');
+    const y = +m[1], mo = m[2] ? +m[2] : 7, d = m[3] ? +m[3] : m[2] ? 15 : 1;
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return toast('日子唔啱');
+    const ev = { y, m: mo, d, t: tx.slice(0, 500) }; if (!m[2]) ev.p = 'y'; else if (!m[3]) ev.p = 'm';
+    CS.ev.push(ev); render();
+  }
+  else if ('cssave' in ds) {
+    csKeep(); const c = CS.open; t.disabled = true;
+    if (!(await saveCase({ name: (c.name || '').trim().slice(0, 60) || '未命名', notes: c.notes || null, tags: [...new Set(c.tags || [])], input: Object.assign({}, c.input || {}, { events: CS.ev }) }))) t.disabled = false;
+  }
   else if (ds.linkpick) { const c = (linkPick || myCases || []).find(x => x.id === ds.linkpick); if (c) { t.disabled = true; await linkTo(c, !(D.profile && D.profile.birth) || confirm('用嗰個命例嘅出生資料取代呢度嘅出生資料？\n（撳「取消」就保留呢度嘅出生資料，只匯入事件）')); } }
   else if ('linknone' in ds) { LSset('wc-nolink-' + user.id, 1); linkPick = null; render(); }
   else if ('linkload' in ds) { await loadMyCases(); render(); }
@@ -1172,6 +1273,7 @@ function birthAuto(fromCity) {
   const dv = $('pD').value, tv = $('pT').value || '12:00';
   if (ci && ci[3] && dv) { const [y, m, d] = dv.split('-').map(Number), [h, mi] = tv.split(':').map(Number), on = B.dstAt(ci[3], ci[2], y, m, d, h, mi); $('pDst').checked = on; $('pDstHint').textContent = on ? '（' + ci[0] + '嗰日行緊夏令時間，已自動剔）' : ''; }
 }
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'csQ') { CS.q = e.target.value; loadCases(false); } });
 document.addEventListener('input', e => { if (['pD', 'pT'].includes(e.target.id)) birthAuto(false); });
 document.addEventListener('change', async e => {
   if (e.target.id === 'pCity') { birthAuto(true); return; }
@@ -1200,7 +1302,7 @@ document.addEventListener('touchend', e => { if (!tx) return; const dx = e.chang
 (async () => {
   if (sb) {
     const { data } = await sb.auth.getSession(); user = data.session ? data.session.user : null;
-    sb.auth.onAuthStateChange((ev, ses) => { const u = ses ? ses.user : null; if ((u && u.id) !== (user && user.id)) { user = u; loadAll(); } });
+    sb.auth.onAuthStateChange((ev, ses) => { const u = ses ? ses.user : null; if ((u && u.id) !== (user && user.id)) { user = u; CS.list = null; CS.open = null; loadAll(); } });
   }
   loadAll();
 })();
