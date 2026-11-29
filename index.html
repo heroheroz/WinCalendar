@@ -271,7 +271,8 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);font-weight:700}
 @media (min-width:760px){.two{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;align-items:start}.kc{min-height:104px}}
 #tabs [hidden]{display:none!important}
 tr.skr{cursor:pointer}tr.skr td:first-child::after{content:' ›';color:var(--muted)}tr.skr.op td:first-child::after{content:' ⌄'}tr.skd td{padding:2px 0 10px!important}
-.sevl{display:flex;flex-direction:column;gap:4px}.sev{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:.9rem}.sev.sbig{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}.sev .sd{color:var(--muted);font-variant-numeric:tabular-nums}.sev .sc{flex:1}.sev .sg{flex-basis:100%;font-size:1rem;letter-spacing:.02em}.sev .sg b{font-weight:700}.sev .sg small{color:var(--muted);margin:0 6px 0 1px;font-size:.75rem}.sev .sevn{flex-basis:100%;color:var(--muted);font-size:.85rem}
+.sevl{display:flex;flex-direction:column;gap:4px}.sev{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:.9rem}.sev.sbig{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}.sev .sd{color:var(--muted);font-variant-numeric:tabular-nums}.evgz{display:inline-flex;flex-wrap:wrap;gap:2px 10px;font-size:.95rem}.evgz b{font-weight:700}.evgz small{color:var(--muted);font-size:.72rem;margin-left:1px}
+.sev .sc{flex:1}.sev .sg{flex-basis:100%;font-size:1rem;letter-spacing:.02em}.sev .sg b{font-weight:700}.sev .sg small{color:var(--muted);margin:0 6px 0 1px;font-size:.75rem}.sev .sevn{flex-basis:100%;color:var(--muted);font-size:.85rem}
 .adm table{width:100%;border-collapse:collapse;font-size:.88rem}.adm th,.adm td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.adm th:first-child,.adm td:first-child{text-align:left}
 .adm .tw{overflow-x:auto}.adm .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.adm .kpi div{border:1px solid var(--line);border-radius:10px;padding:8px}.adm .kpi b{font-size:1.4rem;display:block}
 .adm .bar{display:inline-block;height:8px;border-radius:4px;background:var(--acc,#c8102e);vertical-align:middle;margin-left:4px}
@@ -291,11 +292,11 @@ tr.skr{cursor:pointer}tr.skr td:first-child::after{content:' ›';color:var(--mu
 // 出錯時顯示提示同「重新載入」掣（多數係瀏覽器用緊舊檔案）
 window.addEventListener('error', e => { const d = document.getElementById('app'); if (d && !document.getElementById('errbar')) d.insertAdjacentHTML('afterbegin', `<div id="errbar" class="card" style="border-color:var(--bad)"><b>載入出錯</b>：${String(e.message || e).replace(/[<>&]/g, '')}<br><button class="btn pri" onclick="location.reload(true)">重新載入</button> <span class="hint">如果仍然出錯，請截圖畀我哋。</span></div>`); });
 </script>
-<script src="lunar-1.7.7.js?v=202611291650"></script>
-<script src="engine.js?v=202611291650"></script>
-<script src="core.js?v=202611291650"></script>
-<script src="s2t.js?v=202611291650"></script>
-<script src="config.js?v=202611291650"></script>
+<script src="lunar-1.7.7.js?v=202611291700"></script>
+<script src="engine.js?v=202611291700"></script>
+<script src="core.js?v=202611291700"></script>
+<script src="s2t.js?v=202611291700"></script>
+<script src="config.js?v=202611291700"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
@@ -847,6 +848,15 @@ function dayView() {
     <div class="rate"><b>記低呢日</b> <span class="hint">撳星即存；冇乜特別就撳「平」；再撳同一粒清除</span>${rows}</div></div>`;
 }
 const GROUPS = [['關係', '刑沖合害伏吟（流日／流月／流年 對 原局）'], ['日干十神', '流日天干十神'], ['日支十神', '流日地支（本氣）十神'], ['日干', '流日天干'], ['日支', '流日地支'], ['日干五行', '流日天干五行'], ['日支五行', '流日地支五行'], ['流月', '流月干支'], ['流月十神', '流月十神（干／支）'], ['日柱', '流日干支'], ['流年', '流年']];
+// 事件發生時嘅大運、流年、流月、流日（只知年／月就淨顯示到嗰層）
+function evGzHtml(e) {
+  const c = g => [...g].map(x => `<b class="w${'甲乙丙丁戊己庚辛壬癸'.includes(x) ? B.gw(x) : B.zw(x)}">${x}</b>`).join('');
+  const want = ['大運', '流年'].concat(e.prec === 'y' ? [] : ['流月'], e.prec === 'd' || !e.prec ? ['流日'] : []);
+  const cols = B.flowOf(CH, e.day).filter(x => want.includes(x.h));
+  return `<span class="evgz">${cols.map(x => `<span>${c(x.gz)}<small>${x.h === '大運' ? '運' : x.h.slice(1)}</small></span>`).join('')}</span>`;
+}
+// 標題同備註：自動匯入嘅事件類別係備註頭幾個字，就淨顯示備註
+const evTitle = e => e.note && e.note.startsWith(e.cat) ? [e.note, ''] : [e.cat, e.note && e.note !== e.cat ? e.note : ''];
 // 撳統計某一行：列出有呢個特徵嘅事件（人生大事排先，之後新到舊）
 const FC = new Map();
 function evsOfKey(k) {
@@ -860,7 +870,7 @@ function statEvHtml(k) {
   const es = evsOfKey(k);
   if (!es.length) return '<p class="hint">冇事件</p>';
   return `<div class="sevl">${es.map(e => { const ic = e.big ? (BIG[e.cat] ? BIG[e.cat][2] : '📌') : (CAT_ICON[e.cat] || '•'); const dt = e.prec === 'y' ? e.day.slice(0, 4) + ' 年' : e.prec === 'm' ? e.day.slice(0, 7) : e.day;
-    return `<button class="sev${e.big ? ' sbig' : ''}" data-goday="${e.prec === 'd' || !e.prec ? e.day : ''}"><span class="sd">${dt}</span><span class="sc">${ic} ${esc(e.big ? e.cat : CAT_LABEL[e.cat] || e.cat)}</span><b class="${e.score > 0 ? 'c2' : e.score < 0 ? 'c-2' : ''}">${e.score > 0 ? '+' : ''}${e.score}</b><span class="sg">${(() => { const i = B.dayInfo(e.day), c = g => [...g].map(x => `<b class="w${'甲乙丙丁戊己庚辛壬癸'.includes(x) ? B.gw(x) : B.zw(x)}">${x}</b>`).join(''); return [['年', i.ygz], ['月', i.mgz], ['日', i.gz]].filter((_, k) => e.prec === 'y' ? k < 1 : e.prec === 'm' ? k < 2 : true).map(([l, g]) => `${c(g)}<small>${l}</small>`).join(' '); })()}</span>${e.note && e.note !== e.cat ? `<span class="sevn">${esc(e.note.slice(0, 40))}</span>` : ''}</button>`; }).join('')}</div>`;
+    return `<button class="sev${e.big ? ' sbig' : ''}" data-goday="${e.prec === 'd' || !e.prec ? e.day : ''}"><span class="sd">${dt}</span><span class="sc">${ic} ${esc(e.big ? e.cat : CAT_LABEL[e.cat] || e.cat)}</span><b class="${e.score > 0 ? 'c2' : e.score < 0 ? 'c-2' : ''}">${e.score > 0 ? '+' : ''}${e.score}</b><span class="sg">${evGzHtml(e)}</span>${e.note && e.note !== e.cat ? `<span class="sevn">${esc(e.note.slice(0, 40))}</span>` : ''}</button>`; }).join('')}</div>`;
 }
 function statRow(s, full) {
   const a = s.avg, w = Math.min(50, Math.abs(a) / 5 * 50), col = a >= 0 ? 'var(--good)' : 'var(--bad)';
@@ -982,7 +992,7 @@ function meView() {
   const bigs = D.events.filter(e => e.big).sort((a, b) => a.day < b.day ? 1 : -1);
   const bigCard = `<div class="card"><h3>📌 人生大事</h3><p class="hint">諗返你人生特別好或者特別差嘅日子，例如做手術、出意外、親人有事、結婚、生仔、升職、升學、移民。呢啲日子最有參考價值，加得越多，統計越快準。唔記得確實日子，揀「只知月份」或者「只知年份」都得。</p>
     <button class="btn pri" data-bigadd="">＋ 加人生大事</button>
-    ${bigs.length ? `<table class="st" style="margin-top:8px">${bigs.map(e => `<tr><td class="n">${e.prec === 'y' ? e.day.slice(0, 4) : e.prec === 'm' ? e.day.slice(0, 7) : e.day}</td><td>${(BIG[e.cat] || [])[2] || '📌'} ${esc(e.cat)}${e.note ? ` <span class="hint">${esc(e.note)}</span>` : ''}</td><td class="v c${lvl(e.score)}">${e.score > 0 ? '+' : ''}${e.score ?? ''}</td><td><button class="btn sm" data-bigdel="${e.id}">刪</button></td></tr>`).join('')}</table>` : ''}</div>`;
+    ${bigs.length ? `<table class="st" style="margin-top:8px">${bigs.map(e => `<tr><td class="n">${e.prec === 'y' ? e.day.slice(0, 4) : e.prec === 'm' ? e.day.slice(0, 7) : e.day}</td><td>${(BIG[e.cat] || [])[2] || '📌'} ${esc(evTitle(e)[0])}${evTitle(e)[1] ? ` <span class="hint">${esc(evTitle(e)[1])}</span>` : ''}<br>${evGzHtml(e)}</td><td class="v c${lvl(e.score)}">${e.score > 0 ? '+' : ''}${e.score ?? ''}</td><td><button class="btn sm" data-bigdel="${e.id}">刪</button></td></tr>`).join('')}</table>` : ''}</div>`;
   return `${bigCard}<div class="card"><h3>出生資料</h3>${four}
     <div class="row"><input type="text" id="pN" class="grow" maxlength="60" placeholder="名（例如：我自己）" value="${esc(pr.name || '')}"></div>
     <div class="row" style="margin-top:6px"><input type="date" id="pD" class="grow" value="${dv}"><input type="time" id="pT" class="grow" value="${tv}" ${b.noT ? 'disabled' : ''}></div>
