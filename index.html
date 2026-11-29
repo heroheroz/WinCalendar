@@ -288,11 +288,11 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);font-weight:700}
 // 出錯時顯示提示同「重新載入」掣（多數係瀏覽器用緊舊檔案）
 window.addEventListener('error', e => { const d = document.getElementById('app'); if (d && !document.getElementById('errbar')) d.insertAdjacentHTML('afterbegin', `<div id="errbar" class="card" style="border-color:var(--bad)"><b>載入出錯</b>：${String(e.message || e).replace(/[<>&]/g, '')}<br><button class="btn pri" onclick="location.reload(true)">重新載入</button> <span class="hint">如果仍然出錯，請截圖畀我哋。</span></div>`); });
 </script>
-<script src="lunar-1.7.7.js?v=202611291610"></script>
-<script src="engine.js?v=202611291610"></script>
-<script src="core.js?v=202611291610"></script>
-<script src="s2t.js?v=202611291610"></script>
-<script src="config.js?v=202611291610"></script>
+<script src="lunar-1.7.7.js?v=202611291620"></script>
+<script src="engine.js?v=202611291620"></script>
+<script src="core.js?v=202611291620"></script>
+<script src="s2t.js?v=202611291620"></script>
+<script src="config.js?v=202611291620"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
@@ -769,7 +769,7 @@ function bigComboHtml() {
     const i = B.dayInfo(e.day), rl = P ? B.relations(i.gz, '流日', P).concat(B.relations(i.mgz, '流月', P), B.relations(i.ygz, '流年', P)).filter(x => /剋沖|天地合|沖|伏吟/.test(x.f)) : [];
     const pil = (gz, show) => show ? `<button type="button" class="cbp${mkOf('p', gz) > 0 ? ' mk-g' : mkOf('p', gz) < 0 ? ' mk-b' : ''}" data-mark="p:${gz}" title="撳標記呢個干支組合">${gzHtml(gz)}</button>` : '<span class="hint">—</span>';
     return `<tr><td class="n">${e.prec === 'y' ? e.day.slice(0, 4) : e.prec === 'm' ? e.day.slice(0, 7) : e.day}</td><td>${(BIG[e.cat] || [])[2] || '📌'} ${esc(e.cat)} <b class="c${lvl(e.score)}">${e.score > 0 ? '+' : ''}${e.score}</b></td>
-      <td>${pil(i.ygz, 1)}</td><td>${pil(i.mgz, e.prec !== 'y')}</td><td>${pil(i.gz, e.prec === 'd')}</td></tr>${bigStarHtml(e) ? `<tr class="cbr"><td></td><td colspan="4">${bigStarHtml(e)}</td></tr>` : ''}${rl.length ? `<tr class="cbr"><td></td><td colspan="4">${rl.slice(0, 6).map(x => `<span class="rel r${x.k}">${esc(x.f.replace('關係:', ''))}</span>`).join(' ')}</td></tr>` : ''}`;
+      <td>${pil(i.ygz, 1)}</td><td>${pil(i.mgz, e.prec !== 'y')}</td><td>${pil(i.gz, e.prec === 'd')}</td></tr>${bigStarHtml(e) ? `<tr class="cbr"><td></td><td colspan="4">${bigStarHtml(e)}</td></tr>` : ''}${rl.length ? `<tr class="cbr"><td></td><td colspan="4">${rl.slice(0, 6).map(x => `<span class="rel r${x.k}">${esc(x.fs || x.f)}</span>`).join(' ')}</td></tr>` : ''}`;
   }).join('');
   // 重複出現嘅特徵（≥2 件大事）
   const cnt = new Map();

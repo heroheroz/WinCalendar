@@ -103,22 +103,22 @@
       if (!q) return;
       const p = PN[i], qg = q[0], qz = q[1];
       const r = [];
-      if (gz === q) { out.push({ k: 'fy', f: `${lbl}伏吟${p}柱`, t: `${lbl}${gz}同原局${p}柱${q}伏吟` }); }
+      if (gz === q) { out.push({ k: 'fy', f: `${lbl}伏吟${p}柱`, fs: `${lbl}${gz}伏吟${p}柱`, t: `${lbl}${gz}同原局${p}柱${q}伏吟` }); }
       else {
-        if (g === qg) r.push({ k: 'fy', f: `${lbl}干伏吟${p}干`, t: `${g}伏吟${p}干` });
-        if (z === qz) r.push({ k: 'fy', f: `${lbl}支伏吟${p}支`, t: `${z}伏吟${p}支` });
+        if (g === qg) r.push({ k: 'fy', f: `${lbl}干伏吟${p}干`, fs: `${lbl}干${g}伏吟${p}干`, t: `${g}伏吟${p}干` });
+        if (z === qz) r.push({ k: 'fy', f: `${lbl}支伏吟${p}支`, fs: `${lbl}支${z}伏吟${p}支`, t: `${z}伏吟${p}支` });
       }
       const gh = pair(g, qg, GHE), gk = kills(g, qg) || kills(qg, g);
       const zc = pair(z, qz, CHONG), zh = pair(z, qz, LIUHE);
-      if (gk && zc) out.push({ k: 'kc', f: `${lbl}剋沖${p}柱`, t: `${lbl}${gz}同${p}柱${q}天剋地沖` });
-      else if (gh && zh) out.push({ k: 'he', f: `${lbl}天地合${p}柱`, t: `${lbl}${gz}同${p}柱${q}天合地合` });
-      if (gh) r.push({ k: 'he', f: `${lbl}干合${p}干`, t: `${g}${qg}合（${p}干）` });
-      if (gk) r.push({ k: 'kc', f: kills(g, qg) ? `${lbl}干剋${p}干` : `${p}干剋${lbl}干`, t: kills(g, qg) ? `${g}剋${p}干${qg}（七殺）` : `${p}干${qg}剋${g}（七殺）` });
-      if (zc) r.push({ k: 'kc', f: `${lbl}支沖${p}支`, t: `${z}${qz}沖（${p}支）` });
-      if (zh) r.push({ k: 'he', f: `${lbl}支合${p}支`, t: `${z}${qz}六合（${p}支）` });
-      if (z !== qz && pair(z, qz, XING)) r.push({ k: 'xh', f: `${lbl}支刑${p}支`, t: `${z}${qz}刑（${p}支）` });
-      if (z === qz && '辰午酉亥'.includes(z)) r.push({ k: 'xh', f: `${lbl}支自刑${p}支`, t: `${z}${z}自刑（${p}支）` });
-      if (pair(z, qz, HAI)) r.push({ k: 'xh', f: `${lbl}支害${p}支`, t: `${z}${qz}害（${p}支）` });
+      if (gk && zc) out.push({ k: 'kc', f: `${lbl}剋沖${p}柱`, fs: `${lbl}${gz}剋沖${p}柱${q}`, t: `${lbl}${gz}同${p}柱${q}天剋地沖` });
+      else if (gh && zh) out.push({ k: 'he', f: `${lbl}天地合${p}柱`, fs: `${lbl}${gz}天地合${p}柱${q}`, t: `${lbl}${gz}同${p}柱${q}天合地合` });
+      if (gh) r.push({ k: 'he', f: `${lbl}干合${p}干`, fs: `${lbl}干${g}合${p}干${qg}`, t: `${g}${qg}合（${p}干）` });
+      if (gk) r.push({ k: 'kc', f: kills(g, qg) ? `${lbl}干剋${p}干` : `${p}干剋${lbl}干`, fs: kills(g, qg) ? `${lbl}干${g}剋${p}干${qg}` : `${p}干${qg}剋${lbl}干${g}`, t: kills(g, qg) ? `${g}剋${p}干${qg}（七殺）` : `${p}干${qg}剋${g}（七殺）` });
+      if (zc) r.push({ k: 'kc', f: `${lbl}支沖${p}支`, fs: `${lbl}支${z}沖${p}支${qz}`, t: `${z}${qz}沖（${p}支）` });
+      if (zh) r.push({ k: 'he', f: `${lbl}支合${p}支`, fs: `${lbl}支${z}合${p}支${qz}`, t: `${z}${qz}六合（${p}支）` });
+      if (z !== qz && pair(z, qz, XING)) r.push({ k: 'xh', f: `${lbl}支刑${p}支`, fs: `${lbl}支${z}刑${p}支${qz}`, t: `${z}${qz}刑（${p}支）` });
+      if (z === qz && '辰午酉亥'.includes(z)) r.push({ k: 'xh', f: `${lbl}支自刑${p}支`, fs: `${lbl}支${z}自刑${p}支${qz}`, t: `${z}${z}自刑（${p}支）` });
+      if (pair(z, qz, HAI)) r.push({ k: 'xh', f: `${lbl}支害${p}支`, fs: `${lbl}支${z}害${p}支${qz}`, t: `${z}${qz}害（${p}支）` });
       out.push(...r);
     });
     return out;
@@ -131,9 +131,9 @@
     if (dm) {
       f.push('日干十神:' + shishen(dm, info.gz[0]), '日支十神:' + zss(dm, info.gz[1]), '流月十神:' + shishen(dm, info.mgz[0]) + '／' + zss(dm, info.mgz[1]));
       f.push('日干五行:' + WX[gw(info.gz[0])], '日支五行:' + WX[zw(info.gz[1])]);
-      relations(info.gz, '流日', P).forEach(r => f.push('關係:' + r.f));
-      relations(info.mgz, '流月', P).forEach(r => f.push('關係:' + r.f));
-      relations(info.ygz, '流年', P).forEach(r => f.push('關係:' + r.f));
+      relations(info.gz, '流日', P).forEach(r => f.push('關係:' + (r.fs || r.f)));
+      relations(info.mgz, '流月', P).forEach(r => f.push('關係:' + (r.fs || r.f)));
+      relations(info.ygz, '流年', P).forEach(r => f.push('關係:' + (r.fs || r.f)));
     }
     return [...new Set(f)];
   }
