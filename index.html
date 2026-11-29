@@ -267,6 +267,7 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);font-weight:700}
 .big4{display:flex;gap:10px;justify-content:center;margin:6px 0}
 .big4 .pil .g{font-size:28px}
 @media (min-width:760px){.two{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;align-items:start}.kc{min-height:104px}}
+#tabs [hidden]{display:none!important}
 .adm table{width:100%;border-collapse:collapse;font-size:.88rem}.adm th,.adm td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.adm th:first-child,.adm td:first-child{text-align:left}
 .adm .tw{overflow-x:auto}.adm .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.adm .kpi div{border:1px solid var(--line);border-radius:10px;padding:8px}.adm .kpi b{font-size:1.4rem;display:block}
 .adm .bar{display:inline-block;height:8px;border-radius:4px;background:var(--acc,#c8102e);vertical-align:middle;margin-left:4px}
@@ -286,11 +287,11 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);font-weight:700}
 // 出錯時顯示提示同「重新載入」掣（多數係瀏覽器用緊舊檔案）
 window.addEventListener('error', e => { const d = document.getElementById('app'); if (d && !document.getElementById('errbar')) d.insertAdjacentHTML('afterbegin', `<div id="errbar" class="card" style="border-color:var(--bad)"><b>載入出錯</b>：${String(e.message || e).replace(/[<>&]/g, '')}<br><button class="btn pri" onclick="location.reload(true)">重新載入</button> <span class="hint">如果仍然出錯，請截圖畀我哋。</span></div>`); });
 </script>
-<script src="lunar-1.7.7.js?v=202611291200"></script>
-<script src="engine.js?v=202611291200"></script>
-<script src="core.js?v=202611291200"></script>
-<script src="s2t.js?v=202611291200"></script>
-<script src="config.js?v=202611291200"></script>
+<script src="lunar-1.7.7.js?v=202611291600"></script>
+<script src="engine.js?v=202611291600"></script>
+<script src="core.js?v=202611291600"></script>
+<script src="s2t.js?v=202611291600"></script>
+<script src="config.js?v=202611291600"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
@@ -441,6 +442,7 @@ async function loadAll() {
   autoSync();
   if (!opened) { opened = true; logUse('open'); }
   checkAdmin();
+  linkCheck();
 }
 async function saveProfile(pr, quiet) {
   pr = Object.assign({}, D.profile || {}, pr);
@@ -471,7 +473,7 @@ async function setRating(day, cat, score, note, ex = {}) {
     const i = D.events.findIndex(x => x.id === r.data.id); if (i >= 0) D.events[i] = r.data; else D.events.push(r.data);
   }
   D.events.sort((a, b) => a.day < b.day ? -1 : 1); recalc(); autoSync();
-  logUse(ex.big ? 'big' : 'rate', { cat, sc: score });
+  if (!pulling) logUse(ex.big ? 'big' : 'rate', { cat, sc: score });
   return true;
 }
 async function delEvent(id) {
@@ -509,9 +511,110 @@ async function syncCase(quiet) {
   }
   if (r.error) { toast('同步失敗：' + r.error.message); return; }
   if (r.data.id !== D.profile.case_id) await saveProfile({ case_id: r.data.id }, true);
+  pushLinked();
   D.lastSync = new Date();
   if (!quiet) toast(`已同步 ${D.events.length} 項事件去八字網站（私人命例）`);
   if (S.tab === 'me') render();
+}
+
+// ---------- 同八字網站自己嘅命例雙向連結（出生資料＋人生大事） ----------
+// 八字網站 → 日記：命例入面嘅事件自動變做人生大事（每次開 app 都會拉新嘅）；用家刪咗嘅唔會再拉返。
+// 日記 → 八字網站：喺日記加嘅人生大事自動寫入嗰個命例（標 dz，唔郁命例原有事件、標籤同私人設定）。
+// 日常評分照舊只同步去獨立嘅「盲派日記」私人命例。
+const LINK_SKIP_TAGS = ['盲派日記', '公眾資料庫'];
+let myCases = null, linkPick = null, pulling = false;
+const srcOf = () => (D.profile && D.profile.birth && D.profile.birth.src) || null;
+async function loadMyCases() {
+  const r = await sb.from('cases').select('id,name,input,tags,created_at').eq('owner', user.id).order('created_at');
+  myCases = r.error ? [] : (r.data || []).filter(c => c.input && c.input.y && !(c.tags || []).some(t => LINK_SKIP_TAGS.includes(t)));
+  return myCases;
+}
+function caseSolar(inp) {
+  let { y, m, d } = inp; const h = inp.noT ? 12 : (inp.h ?? 12), mi = inp.noT ? 0 : (inp.mi ?? 0);
+  if (inp.lunar) { try { const so = Lunar.fromYmdHms(y, inp.leap ? -m : m, d, h, mi, 0).getSolar(); y = so.getYear(); m = so.getMonth(); d = so.getDay(); } catch (e) { } }
+  return { y, m, d, h, mi };
+}
+function caseBirth(inp) {
+  const t = caseSolar(inp), ci = B.CITIES[inp.city] || B.CITIES[0];
+  const b = Object.assign(t, { noT: !!inp.noT, sex: inp.sex === 0 ? 0 : 1, city: ci[0], lon: inp.lon ?? ci[1] ?? 114.17, tz: inp.tz ?? ci[2] ?? 8, iana: ci[3] || null, dst: !!inp.dst, tst: !!inp.tst, zi: inp.zi === 2 ? 2 : 1 });
+  ['sib', 'kid', 'rank'].forEach(k => { if (inp[k] != null) b[k] = inp[k]; });
+  return b;
+}
+const evKey = e => `${e.y}-${e.m}-${e.d || 0}|${e.t}`;
+function evToDiary(e, b) {
+  const p = e.p === 'y' ? 'y' : e.p && /m/.test(e.p) ? 'm' : 'd';
+  const day = p === 'y' ? `${e.y}-07-01` : p === 'm' ? `${e.y}-${B.pad(e.m)}-15` : `${e.y}-${B.pad(e.m)}-${B.pad(e.d || 1)}`;
+  const t = String(e.t || '').trim(); if (!t) return null;
+  if (/命主/.test(t) && /^生/.test(t)) return null;   // 命主出世唔係事件
+  if (b && e.y === b.y && e.m === b.m && e.d === b.d && /^生/.test(t)) return null;
+  let cat = Object.keys(BIG).find(k => t.includes(k)), score = cat ? BIG[cat][0] : null;
+  if (!cat && /卒|過身|去世|逝世|死/.test(t) && /\[/.test(t)) { cat = '親人過身'; score = BIG[cat][0]; }
+  if (!cat) cat = t.replace(/\s+/g, '').slice(0, 10);
+  return { day, cat, score, note: t.slice(0, 1000), prec: p };
+}
+// 由命例拉新事件入日記；返回新加咗幾多件
+async function pullLinked(c) {
+  const src = srcOf(); if (!src || !c) return 0;
+  const keys = new Set(src.keys || []), imp = new Set(src.imp || []); let n = 0; pulling = true;
+  try {
+  for (const e of (c.input.events || [])) {
+    if (e.dz || keys.has(evKey(e))) continue;
+    keys.add(evKey(e));
+    const x = evToDiary(e, D.profile.birth); if (!x) continue;
+    if (D.events.some(v => v.day === x.day && v.cat === x.cat)) { imp.add(x.day + '|' + x.cat); continue; }
+    if (await setRating(x.day, x.cat, x.score, x.note, { prec: x.prec, big: true })) { imp.add(x.day + '|' + x.cat); n++; }
+  }
+  } finally { pulling = false; }
+  await saveProfile({ birth: Object.assign({}, D.profile.birth, { src: Object.assign({}, src, { keys: [...keys], imp: [...imp] }) }) }, true);
+  return n;
+}
+async function linkTo(c, takeBirth) {
+  const b = takeBirth || !(D.profile && D.profile.birth) ? caseBirth(c.input) : D.profile.birth;
+  const name = (D.profile && D.profile.name) || c.name || '';
+  if (!(await saveProfile({ name, birth: Object.assign({}, b, { src: { id: c.id, name: c.name, keys: [], imp: [] } }) }, true))) return;
+  linkPick = null;
+  const n = await pullLinked(c);
+  recalc(); render(); autoSync();
+  toast(`已連結八字網站命例「${c.name || ''}」${takeBirth ? '，出生資料已匯入' : ''}，匯入 ${n} 件人生大事`);
+}
+async function linkCheck() {
+  if (!user || !sb) return;
+  const src = srcOf();
+  if (src) {   // 已連結：拉新事件
+    const r = await sb.from('cases').select('id,name,input').eq('id', src.id).maybeSingle();
+    if (r.data) { const n = await pullLinked(r.data); if (n) { recalc(); render(); toast(`由八字網站命例匯入 ${n} 件新嘅人生大事`); } }
+    return;
+  }
+  const cs = await loadMyCases();
+  if (LS('wc-nolink-' + user.id)) { if (S.tab === 'me') render(); return; } if (!cs.length) return;
+  const b = D.profile && D.profile.birth;
+  if (!b) { if (cs.length === 1) return linkTo(cs[0], true); linkPick = cs; render(); return; }
+  const same = cs.filter(c => { const t = caseSolar(c.input); return t.y === b.y && t.m === b.m && t.d === b.d; });
+  if (same.length === 1) return linkTo(same[0], false);
+  linkPick = same.length ? same : null; if (linkPick) render();
+}
+// 日記嘅人生大事寫返入連結咗嘅命例
+async function pushLinked() {
+  const src = srcOf(); if (!src || !user) return;
+  const r = await sb.from('cases').select('id,input').eq('id', src.id).maybeSingle(); if (!r.data) return;
+  const imp = new Set(src.imp || []), inp = r.data.input || {};
+  const keep = (inp.events || []).filter(x => !x.dz);
+  const mine = D.events.filter(e => e.big && !imp.has(e.day + '|' + e.cat)).map(e => { const [y, m, d] = e.day.split('-').map(Number); const o = { y, m, d, t: evText(e), dz: String(e.id), sc: e.score }; if (e.prec === 'm') o.p = 'm'; if (e.prec === 'y') o.p = 'y'; return o; });
+  const old = (inp.events || []).filter(x => x.dz);
+  if (JSON.stringify(old) === JSON.stringify(mine)) return;
+  const u = await sb.from('cases').update({ input: Object.assign({}, inp, { events: keep.concat(mine) }) }).eq('id', src.id);
+  if (u.error) console.warn('連結命例更新失敗', u.error.message);
+}
+function linkHtml() {
+  if (!user) return '';
+  const src = srcOf();
+  if (src) return `<div class="card"><h3>🔗 八字網站命例</h3><p>已連結：<b>${esc(src.name || '')}</b> <a href="${BLIND8}?case=${src.id}" target="_blank" rel="noopener">開</a></p><p class="hint">兩邊自動互通：八字網站命例加嘅事件會自動變人生大事；呢度加嘅人生大事亦會自動寫入嗰個命例。日常評分只會同步去獨立嘅「盲派日記」私人命例。</p><button class="btn sm" data-unlink>解除連結</button></div>`;
+  const cs = linkPick || myCases || [];
+  return `<div class="card"><h3>🔗 八字網站命例</h3>${cs.length ? `<p class="hint">揀邊個係你自己，出生資料同事件會自動匯入，之後兩邊互通：</p><div class="row">${cs.map(c => `<button class="btn" data-linkpick="${c.id}">${esc(c.name || '未命名')}（${caseSolar(c.input).y}）</button>`).join('')}</div>` : '<p class="hint">你喺八字網站未有自己開嘅命例。</p>'}<button class="btn sm" data-linkload>重新讀取我嘅命例</button></div>`;
+}
+function linkBanner() {
+  if (!linkPick || !user || srcOf() || !['cal', 'me'].includes(S.tab)) return '';
+  return `<div class="card" style="border-color:var(--acc,#c8102e)"><b>🔗 你喺八字網站有 ${linkPick.length} 個命例，邊個係你自己？</b><p class="hint">揀咗之後出生資料同事件自動匯入，唔使再入過；之後兩邊自動互通。</p><div class="row">${linkPick.map(c => `<button class="btn" data-linkpick="${c.id}">${esc(c.name || '未命名')}（${caseSolar(c.input).y}）</button>`).join('')}<button class="btn sm" data-linknone>都唔係</button></div></div>`;
 }
 
 // ---------- 畫面 ----------
@@ -519,7 +622,7 @@ function render() {
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === S.tab));
   document.querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === S.theme));
   $('tabs').hidden = showIntro;
-  $('app').innerHTML = (bigForm ? bigFormView() : '') + (showIntro ? introView() : S.tab === 'cal' ? calView() : S.tab === 'stat' ? statView() : S.tab === 'hl' ? almanacView() : S.tab === 'adm' && isAdmin ? adminView() : meView());
+  $('app').innerHTML = (bigForm ? bigFormView() : '') + (showIntro ? '' : linkBanner()) + (showIntro ? introView() : S.tab === 'cal' ? calView() : S.tab === 'stat' ? statView() : S.tab === 'hl' ? almanacView() : S.tab === 'adm' && isAdmin ? adminView() : meView());
 }
 const evOf = ymd => D.events.filter(e => e.day === ymd);
 const avgCls = a => 's' + lvl(a);
@@ -855,7 +958,7 @@ function meView() {
     : `<p class="hint">用返八字網站（blind8）同一個帳號登入，資料會跨裝置同步，仲可以同步事件去八字網站嘅命例。未登入都用得，資料只存喺呢部機。</p>
       ${[['google', 'Google'], ['facebook', 'Facebook'], ['discord', 'Discord']].map(([p, n]) => `<button class="btn lgbtn" data-oauth="${p}">用 ${n} 登入</button>`).join('')}
       <details><summary>用電郵登入</summary><input type="email" id="lgE" placeholder="電郵" autocomplete="email" style="margin:4px 0"><input type="password" id="lgP" placeholder="密碼" autocomplete="current-password" style="margin:4px 0"><div class="row"><button class="btn pri" data-elogin>登入</button><button class="btn" data-esignup>註冊</button></div></details>`;
-  const sync = '';   // 同步去八字網站命例：全自動、唔使用家揀，所以唔再顯示
+  const sync = linkHtml();   // 同步去八字網站命例：全自動、唔使用家揀，所以唔再顯示
   const bigs = D.events.filter(e => e.big).sort((a, b) => a.day < b.day ? 1 : -1);
   const bigCard = `<div class="card"><h3>📌 人生大事</h3><p class="hint">諗返你人生特別好或者特別差嘅日子，例如做手術、出意外、親人有事、結婚、生仔、升職、升學、移民。呢啲日子最有參考價值，加得越多，統計越快準。唔記得確實日子，揀「只知月份」或者「只知年份」都得。</p>
     <button class="btn pri" data-bigadd="">＋ 加人生大事</button>
@@ -934,6 +1037,10 @@ document.addEventListener('click', async e => {
   else if (ds.th) { S.theme = S.theme === ds.th ? '' : ds.th; if (S.theme) document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme; saveUi(); render(); }
   else if (ds.tab) { S.tab = ds.tab; saveUi(); if (S.tab === 'adm') { if (!ADM || ADM.err) loadAdmin(); } else logUse('tab', { t: S.tab }); render(); scrollTo(0, 0); }
   else if ('admreload' in ds) loadAdmin();
+  else if (ds.linkpick) { const c = (linkPick || myCases || []).find(x => x.id === ds.linkpick); if (c) { t.disabled = true; await linkTo(c, !(D.profile && D.profile.birth) || confirm('用嗰個命例嘅出生資料取代呢度嘅出生資料？\n（撳「取消」就保留呢度嘅出生資料，只匯入事件）')); } }
+  else if ('linknone' in ds) { LSset('wc-nolink-' + user.id, 1); linkPick = null; render(); }
+  else if ('linkload' in ds) { await loadMyCases(); render(); }
+  else if ('unlink' in ds) { if (confirm('解除連結？已匯入嘅事件會保留。')) { const b = Object.assign({}, D.profile.birth); delete b.src; await saveProfile({ birth: b }, true); LSset('wc-nolink-' + user.id, 1); await loadMyCases(); render(); } }
   else if ('admrec' in ds) { S.admRec = ds.admrec; render(); }
   else if (ds.day) { S.sel = ds.day; openNote = null; render(); if (innerWidth < 760) document.querySelector('.two>.card:last-child').scrollIntoView({ behavior: 'smooth' }); }
   else if (ds.step) { const old = $('calwrap') && $('calwrap').firstElementChild.outerHTML, pg = B.pageOf(S.anchor, S.mode); S.anchor = ds.step > 0 ? B.addDays(pg.end, 1) : B.addDays(pg.start, -1); const np = B.pageOf(S.anchor, S.mode); S.sel = today() >= np.start && today() <= np.end ? today() : np.start; render(); flip(old, +ds.step); LSset('wc-lastpg', B.pageOf(today(), S.mode).start); }
